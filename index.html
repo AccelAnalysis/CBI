@@ -917,6 +917,14 @@
       .mp-ad-label { top: 10px; right: 14px; }
     }
     @media (prefers-reduced-motion: reduce) { .mp-ad-cta::after { animation: none; display: none; } }
+    /* ===== Accel Marketplace ad: soft blue-to-gold gradient with a slow, gentle pulse ===== */
+    .mp-ad { background: linear-gradient(115deg, #DCE8FF 0%, #E1EAFF 45%, #E6EEFF 100%); isolation: isolate; }
+    .mp-ad::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, #E4ECFB 0%, #F1E6CC 50%, #F7EBD2 100%); opacity: 0; animation: mpAdGoldPulse 10s ease-in-out infinite; }
+    @keyframes mpAdGoldPulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    .mp-ad-brand { border-right-color: rgba(47,85,151,0.28); }
+    @media (prefers-reduced-motion: reduce) {
+      .mp-ad::before { animation: none; opacity: 1; background: linear-gradient(115deg, #DCE8FF 0%, #E9ECF0 48%, #F7EBD2 100%); }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-accel-paper text-accel-ink">
