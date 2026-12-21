@@ -571,7 +571,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://cbi.accelanalysis.com/assets/og-default.jpg">
-  <title>2026 Regional Competitive Benchmark Index (CBI) | Accel Analysis</title>
+  <title>2027.1 Regional Competitive Benchmark Index (CBI) | Accel Analysis</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -834,6 +834,53 @@
       nav button, header button { font-size: 0.9375rem; }
     }
     @media print { .mp-ad, .area-hero-cue { display: none !important; } .band { background: #FFFFFF !important; } }
+    /* ===== Hero reorganization: stacked hero, buttons and model scope under the view-by switch ===== */
+    .hero-intro { max-width: 60rem; }
+    .hero-intro .hero-lede { font-size: 1.25rem; max-width: 56rem; }
+    .hero-figure-wide .hero-img { aspect-ratio: 24 / 9; object-position: center 58%; }
+    .overview-hero-controls { display: none; }
+    #perspectiveBar.in-overview .overview-hero-controls { display: block; }
+    #perspectiveBar.in-overview { border-bottom: 0; background: #FFFFFF; }
+    #perspectiveBar.in-overview > div:first-child { padding-bottom: 0; }
+    .overview-hero-controls { max-width: 80rem; margin: 0 auto; padding: 20px 1rem 40px; }
+    @media (min-width: 640px) { .overview-hero-controls { padding-left: 1.5rem; padding-right: 1.5rem; } }
+    @media (min-width: 1024px) { .overview-hero-controls { padding-left: 2rem; padding-right: 2rem; padding-bottom: 48px; } }
+    #perspectiveBar.in-overview #marketsDocNote { display: none !important; }
+    #perspectiveBar.in-overview + .band { border-top: 1px solid var(--aa-line); }
+    @media (max-width: 639px) {
+      .hero-intro .hero-lede { font-size: 1.125rem; }
+      .hero-figure-wide .hero-img { aspect-ratio: 16 / 10; }
+      .overview-hero-controls { padding-bottom: 32px; }
+    }
+    /* ===== Header menu and rankings CTA (hero reorganization working copy) ===== */
+    .header-cta { min-height: 44px; }
+    .menu-toggle { width: 44px; height: 44px; flex: 0 0 44px; }
+    .menu-toggle:focus-visible, .header-cta:focus-visible { outline: 3px solid var(--aa-midnight, #00072E); outline-offset: 2px; }
+    .menu-toggle[aria-expanded="true"] { background: var(--aa-ice, #F2F6FF); border-color: #C9D5EE; }
+    header .site-menu { position: absolute; right: 1rem; top: calc(100% + 6px); width: 280px; max-width: calc(100vw - 2rem); border: 1px solid var(--aa-line, #D5DCEA); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,7,46,0.14); padding: 6px; z-index: 50; }
+    @media (min-width: 640px) { header .site-menu { right: 1.5rem; } }
+    @media (min-width: 1024px) { header .site-menu { right: max(2rem, calc((100vw - 80rem) / 2 + 2rem)); } }
+    header { position: sticky; }
+    .site-menu-item { display: block; width: 100%; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; color: #1B1B1B; background: transparent; }
+    .site-menu-item:hover { background: #F2F6FF; }
+    .site-menu-item:focus-visible { outline: 3px solid #00072E; outline-offset: -3px; }
+    @media (max-width: 639px) {
+      .header-cta { font-size: 0.8125rem !important; padding: 8px 10px; }
+      header .brand-mark { width: 32px; height: auto; }
+    }
+    /* Phone: the rankings CTA does not fit beside the logo and menu button, so the header keeps the hamburger only. */
+    @media (max-width: 639px) { .header-cta { display: none !important; } }
+    /* ===== v2: Accel Marketplace ad presented directly on the section band ===== */
+    .mp-ad { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 12px 0; }
+    .mp-ad:hover { box-shadow: none; transform: none; }
+    .mp-ad:hover .mp-ad-headline { text-decoration: underline; text-underline-offset: 3px; }
+    .mp-ad:focus-visible { outline: 3px solid #00072E; outline-offset: 4px; border-radius: 4px; }
+    .mp-ad-label { top: -6px; right: 0; color: #4A4A4A; }
+    .mp-ad-text { color: #4A4A4A; }
+    @media (max-width: 900px) {
+      .mp-ad { padding: 22px 0 4px; }
+      .mp-ad-label { top: 0; right: 0; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-accel-paper text-accel-ink">
@@ -846,13 +893,13 @@
           <img src="assets/accel-analysis-a.png" alt="" class="brand-mark" width="39" height="36">
           <span class="font-serif text-xl font-bold tracking-tight text-accel-navy">Accel Analysis</span>
           <span class="hidden sm:inline-block text-[11px] font-medium tracking-[0.14em] text-accel-subtle border-l border-accel-border pl-2.5">
-            Regional CBI 2026
+            Regional CBI 2027.1
           </span>
         </button>
 
-        <nav class="hidden md:flex items-center gap-7 h-full" aria-label="Primary Navigation">
+        <nav class="hidden lg:flex items-center gap-7 h-full" aria-label="Primary Navigation">
           <button type="button" data-nav="overview" onclick="navigateTo('overview')" class="nav-link h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors">
-            2026 Report
+            2027.1 Report
           </button>
           <button type="button" data-nav="hub" onclick="navigateTo('hub')" class="nav-link h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors">
             Full Rankings &amp; Explorer
@@ -862,21 +909,23 @@
           </button>
         </nav>
 
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="navigateTo('hub')" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-md border border-accel-blue bg-accel-blue text-white text-xs font-semibold tracking-wide hover:bg-accel-teal hover:border-accel-teal transition-colors whitespace-nowrap">
-            <span id="ctaTableLabel">Full <span id="ctaMetroCount">387</span>-metro table</span>
+        <div class="header-actions flex items-center gap-2">
+          <button type="button" id="headerRankingsCta" onclick="navigateTo('hub')" class="header-cta inline-flex items-center px-3.5 py-2 rounded-md border border-accel-blue bg-accel-blue text-white text-xs font-semibold tracking-wide hover:bg-accel-teal hover:border-accel-teal transition-colors whitespace-nowrap">
+            Explore the 2027.1 Rankings
           </button>
-          <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" class="md:hidden inline-flex items-center px-3 py-1.5 rounded-md border border-accel-border text-xs font-semibold text-accel-ink hover:bg-accel-sand" aria-label="Toggle Menu">
-            Sections
+          <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" class="menu-toggle inline-flex items-center justify-center rounded-md border border-accel-border text-accel-ink hover:bg-accel-sand" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+            <svg class="menu-icon-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <svg class="menu-icon-close hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
       </div>
 
-      <div id="mobileNav" class="hidden md:hidden py-3 border-t border-accel-border space-y-1 bg-white">
-        <button type="button" onclick="navigateTo('overview'); toggleMobileMenu();" class="block w-full text-left px-2 py-2 text-sm font-medium text-accel-ink hover:bg-accel-sand">2026 Report Overview</button>
-        <button type="button" onclick="navigateTo('hub'); toggleMobileMenu();" class="block w-full text-left px-2 py-2 text-sm font-medium text-accel-ink hover:bg-accel-sand">Full Rankings &amp; Explorer</button>
-        <button type="button" onclick="navigateTo('metros'); toggleMobileMenu();" class="block w-full text-left px-2 py-2 text-sm font-medium text-accel-ink hover:bg-accel-sand"><span id="mobileProfilesLabel"><span id="mobileMetroCount">387</span> Metro Profiles</span></button>
-      </div>
+      <nav id="mobileNav" class="hidden site-menu py-2 bg-white" aria-label="Site menu">
+        <button type="button" data-menu="overview" onclick="navigateTo('overview'); closeSiteMenu();" class="site-menu-item">2027.1 Report Overview</button>
+        <button type="button" data-menu="hub" onclick="navigateTo('hub'); closeSiteMenu();" class="site-menu-item">Full Rankings &amp; Explorer</button>
+        <button type="button" data-menu="metroProfiles" onclick="openProfilesView('metro'); closeSiteMenu();" class="site-menu-item">387 Metro Profiles</button>
+        <button type="button" data-menu="marketProfiles" onclick="openProfilesView('market'); closeSiteMenu();" class="site-menu-item">720 Marketplace Profiles</button>
+      </nav>
     </div>
   </header>
 
@@ -889,40 +938,40 @@
         <button type="button" role="radio" data-perspective="metro" aria-checked="true" tabindex="0" onclick="setPerspective('metro')">Metros (387)</button>
         <button type="button" role="radio" data-perspective="market" aria-checked="false" tabindex="-1" onclick="setPerspective('market')">Marketplace markets (720)</button>
       </div>
-      <p id="perspectiveNote" class="text-xs text-accel-muted">Primary view: 387 U.S. metropolitan statistical areas. Switch to see the 720 Accel Marketplace markets.</p>
       <p id="marketsDocNote" class="hidden text-xs text-accel-muted">The 720 markets are explained in <button type="button" onclick="navigateTo('documents')" class="text-accel-link underline font-semibold">Accel Marketplace: The 720 Markets</button> (PDF, in Documents).</p>
     </div>
+
+      <div id="overviewHeroControls" class="overview-hero-controls">
+        <div class="hero-actions flex flex-wrap gap-3">
+          <button type="button" onclick="navigateTo('hub')" class="hero-btn hero-btn-primary" id="heroExplorerLink">Interactive explorer &amp; metro comparison &rarr;</button>
+          <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-secondary" id="heroDirectoryLink">387-metro directory &rarr;</button>
+        </div>
+        <p class="hero-scope mt-4 text-accel-subtle"><span class="font-semibold text-accel-ink">Model scope:</span> <span id="heroModelScope">36 rate metrics &bull; 4 Census regions &bull; 387 MSAs</span></p>
+      </div>
   </div>
 
   <main class="flex-1">
 
     <!-- ==================== PAGE 1: OVERVIEW ==================== -->
     <section id="page-overview" class="page-view">
-      <!-- Hero: introduces the study above the view-by switch -->
+      <!-- Hero (reorganized): title, edition, one paragraph covering both views, then the photo -->
       <div class="hero-band bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 lg:pt-16 lg:pb-14">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div class="lg:col-span-6">
-              <p class="hero-eyebrow text-accel-teal mb-4">
-                Accel Analysis National Research Brief &bull; 2026 Edition
-              </p>
-              <h1 class="hero-title font-serif font-bold tracking-tight text-accel-navy">
-                Regional Competitive Benchmark Index
-              </h1>
-              <p class="hero-lede mt-5 text-accel-muted max-w-2xl leading-relaxed">
-                <span id="heroScope">A size-neutral evaluation of <strong>387 U.S. Metropolitan Statistical Areas</strong> across Economic Foundations, Economic Agents, and Desired Outcomes—ranking every metro nationally and within its U.S. Census Region.</span>
-              </p>
-              <div class="hero-actions mt-7 flex flex-wrap gap-3">
-                <button type="button" onclick="navigateTo('hub')" class="hero-btn hero-btn-primary" id="heroExplorerLink">Interactive explorer &amp; metro comparison &rarr;</button>
-                <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-secondary" id="heroDirectoryLink">387-metro directory &rarr;</button>
-              </div>
-              <p class="hero-scope mt-5 text-accel-subtle"><span class="font-semibold text-accel-ink">Model scope:</span> <span id="heroModelScope">36 rate metrics &bull; 4 Census regions &bull; 387 MSAs</span></p>
-            </div>
-            <figure class="lg:col-span-6 hero-figure">
-              <img src="photos/header/d2bd5b6577285c.webp" width="2048" height="1152" alt="Main Street in downtown Bozeman, Montana, with historic brick storefronts" class="hero-img" decoding="async" fetchpriority="high">
-              <figcaption class="area-photo-credit">Bozeman, MT &middot; Photo: Chris06 &middot; <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener license">CC BY-SA 3.0</a> &middot; <a href="https://commons.wikimedia.org/wiki/File:Main_St,_Bozeman,_Montana_(1).JPG" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption>
-            </figure>
+          <div class="hero-intro">
+            <h1 class="hero-title font-serif font-bold tracking-tight text-accel-navy">
+              Regional Competitive Benchmark Index
+            </h1>
+            <p class="hero-eyebrow text-accel-teal mt-4">
+              Accel Analysis National Research Brief &bull; 2027.1 Edition
+            </p>
+            <p class="hero-lede mt-5 text-accel-muted leading-relaxed">
+              A size-neutral evaluation of <strong>387 U.S. Metropolitan Statistical Areas</strong> across Economic Foundations, Economic Agents, and Desired Outcomes&mdash;ranking every metro nationally and within its U.S. Census Region. An alternative perspective applies the same index to the <strong>720 Accel Marketplace markets</strong>, ranked against one another nationally and within their U.S. Census Region.
+            </p>
           </div>
+          <figure class="hero-figure hero-figure-wide mt-8 lg:mt-10">
+            <img src="photos/header/d2bd5b6577285c.webp" width="2048" height="1152" alt="Main Street in downtown Bozeman, Montana, with historic brick storefronts" class="hero-img" decoding="async" fetchpriority="high">
+            <figcaption class="area-photo-credit">Bozeman, MT &middot; Photo: Chris06 &middot; <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener license">CC BY-SA 3.0</a> &middot; <a href="https://commons.wikimedia.org/wiki/File:Main_St,_Bozeman,_Montana_(1).JPG" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption>
+          </figure>
         </div>
       </div>
 
@@ -933,7 +982,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
           <div class="flex items-baseline justify-between gap-4 mb-6">
             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy">
-              2026 Top 3 Benchmark Leaders
+              2027.1 Top 3 Benchmark Leaders
             </h2>
             <button type="button" onclick="navigateTo('hub')" class="text-sm font-semibold tracking-wide text-accel-teal hover:underline whitespace-nowrap">
               <span id="topThreeAllLink">View all 387 rankings &rarr;</span>
@@ -999,7 +1048,6 @@
               <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-secondary" id="overviewDirectoryLink">Open 387-Metro Directory &rarr;</button>
             </div>
           </div>
-          <p class="mt-5 text-sm text-accel-muted"><button type="button" onclick="navigateTo('methodology')" class="text-accel-link underline font-semibold">Read the Methodology Note &rarr;</button></p>
         </div>
       </div>
     </section>
@@ -1245,6 +1293,13 @@
 
     <!-- ==================== PAGE 4: METRO DETAIL ==================== -->
     <section id="page-detail" class="page-view hidden">
+      <!-- Print nudge (print only): shown when the visitor prints a profile from the browser menu before completing the contact form. -->
+      <div id="pdfPrintNudge" class="pdf-print-nudge">
+        <p class="pdf-print-nudge-brand">Accel Analysis &middot; Regional Competitive Benchmark Index</p>
+        <h1 class="pdf-print-nudge-title" id="pdfPrintNudgeTitle"></h1>
+        <p class="pdf-print-nudge-text">To download this profile as a PDF, please use the <strong>Download PDF</strong> button on the profile page and complete the short form. The PDF will then download directly.</p>
+        <p class="pdf-print-nudge-site">cbi.accelanalysis.com</p>
+      </div>
       <div class="w-full bg-white text-accel-ink border-b border-accel-border">
         <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <button type="button" onclick="navigateTo('metros')" class="self-start text-sm font-semibold text-accel-link underline px-1 py-2">
@@ -1262,7 +1317,7 @@
             <p id="detailHeadline" class="text-sm sm:text-base text-accel-muted mt-2 max-w-3xl"></p>
             <div class="share-controls mt-4 flex flex-wrap items-center gap-3" id="shareControls">
               <button type="button" id="shareProfileBtn" onclick="shareCurrentProfile()" class="share-btn">Share</button>
-              <button type="button" id="printProfileBtn" onclick="printCurrentProfile()" class="share-btn share-btn-secondary">Print or save as PDF</button>
+              <button type="button" id="printProfileBtn" onclick="printCurrentProfile()" class="share-btn share-btn-secondary" aria-haspopup="dialog">Download PDF</button>
               <span id="shareStatus" class="text-sm font-semibold text-accel-navy" role="status" aria-live="polite"></span>
               <input id="shareUrlField" type="text" readonly class="hidden share-url-field" aria-label="Profile link">
             </div>
@@ -1343,7 +1398,7 @@
       <div>
         <h3 class="text-xs font-semibold tracking-wider text-accel-navy mb-2.5">Report Sections</h3>
         <ul class="space-y-1.5">
-          <li><button type="button" onclick="navigateTo('overview')" class="hover:text-accel-navy hover:underline">2026 Report Overview</button></li>
+          <li><button type="button" onclick="navigateTo('overview')" class="hover:text-accel-navy hover:underline">2027.1 Report Overview</button></li>
           <li><button type="button" onclick="navigateTo('hub')" class="hover:text-accel-navy hover:underline">Full Rankings &amp; Explorer</button></li>
           <li><button type="button" onclick="navigateTo('metros')" class="hover:text-accel-navy hover:underline" id="footerProfilesLink">387 Metro Profiles</button></li>
           <li><button type="button" onclick="navigateTo('methodology')" class="hover:text-accel-navy hover:underline">Methodology &amp; Audit</button></li>
@@ -1358,7 +1413,7 @@
     <div class="border-t border-accel-border">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-accel-muted">
         <div>© 2026 <a href="https://accelanalysis.com" target="_blank" rel="noopener noreferrer" class="text-accel-link underline">Accel Analysis</a>. All rights reserved.</div>
-        <div id="footerScope">2026 Regional Competitive Benchmark Index • 387 U.S. MSAs</div>
+        <div id="footerScope">2027.1 Regional Competitive Benchmark Index • 387 U.S. MSAs</div>
       </div>
     </div>
   </footer>
@@ -1467,13 +1522,56 @@
       }
     }
 
+    function setSiteMenu(open) {
+      const nav = document.getElementById("mobileNav");
+      const btn = document.getElementById("mobileMenuBtn");
+      if (!nav || !btn) return;
+      nav.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      const oi = btn.querySelector(".menu-icon-open"), ci = btn.querySelector(".menu-icon-close");
+      if (oi) oi.classList.toggle("hidden", open);
+      if (ci) ci.classList.toggle("hidden", !open);
+    }
     function toggleMobileMenu() {
       const nav = document.getElementById("mobileNav");
-      if (nav) nav.classList.toggle("hidden");
+      if (!nav) return;
+      const open = nav.classList.contains("hidden");
+      setSiteMenu(open);
+      if (open) { const first = nav.querySelector(".site-menu-item"); if (first) first.focus(); }
     }
+    function closeSiteMenu(returnFocus) {
+      const nav = document.getElementById("mobileNav");
+      if (!nav || nav.classList.contains("hidden")) return;
+      setSiteMenu(false);
+      if (returnFocus) { const btn = document.getElementById("mobileMenuBtn"); if (btn) btn.focus(); }
+    }
+    function openProfilesView(p) {
+      if (typeof setPerspective === "function" && typeof PERSPECTIVE !== "undefined" && PERSPECTIVE !== p) setPerspective(p, { keepHash: true });
+      navigateTo("metros");
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSiteMenu(true);
+    });
+    document.addEventListener("click", (e) => {
+      const nav = document.getElementById("mobileNav");
+      const btn = document.getElementById("mobileMenuBtn");
+      if (!nav || nav.classList.contains("hidden")) return;
+      if (nav.contains(e.target) || (btn && btn.contains(e.target))) return;
+      closeSiteMenu(false);
+    });
+    document.addEventListener("focusin", (e) => {
+      const nav = document.getElementById("mobileNav");
+      const btn = document.getElementById("mobileMenuBtn");
+      if (!nav || nav.classList.contains("hidden")) return;
+      if (nav.contains(e.target) || (btn && btn.contains(e.target))) return;
+      closeSiteMenu(false);
+    });
 
     window.navigateTo = navigateTo;
     window.toggleMobileMenu = toggleMobileMenu;
+    window.closeSiteMenu = closeSiteMenu;
+    window.openProfilesView = openProfilesView;
 
     function percentile(arr, p) {
       if (!arr.length) return 0;
@@ -2074,7 +2172,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "accel-cbi-2026-filtered.csv";
+      a.download = "accel-cbi-2027.1-filtered.csv";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2123,9 +2221,6 @@
       setHtml("navProfilesLabel", mk ? '<span id="navMetroCount">720</span> Market Profiles' : '<span id="navMetroCount">387</span> Metro Profiles');
       setHtml("ctaTableLabel", mk ? 'Full <span id="ctaMetroCount">720</span>-market table' : 'Full <span id="ctaMetroCount">387</span>-metro table');
       setHtml("mobileProfilesLabel", mk ? '<span id="mobileMetroCount">720</span> Market Profiles' : '<span id="mobileMetroCount">387</span> Metro Profiles');
-      setHtml("heroScope", mk
-        ? 'An alternative perspective on the same index: <strong>720 Accel Marketplace markets</strong> across Economic Foundations, Economic Agents, and Desired Outcomes, ranked against one another nationally and within their U.S. Census Region. The 387 metros remain the primary view.'
-        : 'A size-neutral evaluation of <strong>387 U.S. Metropolitan Statistical Areas</strong> across Economic Foundations, Economic Agents, and Desired Outcomes—ranking every metro nationally and within its U.S. Census Region.');
       set("heroModelScope", mk ? "36 rate metrics • 4 Census regions + territories • 720 markets" : "36 rate metrics • 4 Census regions • 387 MSAs");
       set("heroExplorerLink", mk ? "Interactive explorer & market comparison →" : "Interactive explorer & metro comparison →");
       set("heroDirectoryLink", mk ? "720-market directory →" : "387-metro directory →");
@@ -2156,7 +2251,7 @@
       const ds = document.getElementById("dirSearch"); if (ds) ds.placeholder = mk ? "Search market..." : "Search metro...";
       set("detailBackLink", mk ? "← All 720 profiles" : "← All 387 profiles");
       set("detailSwitcherLabel", mk ? "Switch market" : "Switch metro");
-      set("footerScope", mk ? "2026 Regional Competitive Benchmark Index • 720 Marketplace Markets (Alternative Perspective)" : "2026 Regional Competitive Benchmark Index • 387 U.S. MSAs");
+      set("footerScope", mk ? "2027.1 Regional Competitive Benchmark Index • 720 Marketplace Markets (Alternative Perspective)" : "2027.1 Regional Competitive Benchmark Index • 387 U.S. MSAs");
       set("footerProfilesLink", mk ? "720 Market Profiles" : "387 Metro Profiles");
       ["quickCompareRegion", "hubRegionFilter", "dirRegionFilter"].forEach(id => {
         const sel = document.getElementById(id); if (!sel) return;
@@ -2169,10 +2264,6 @@
         b.setAttribute("aria-checked", on ? "true" : "false");
         b.tabIndex = on ? 0 : -1;
       });
-      const note = document.getElementById("perspectiveNote");
-      if (note) note.textContent = mk
-        ? "Alternative perspective: 720 Accel Marketplace markets, scored and ranked among themselves. The 387 metros are the primary view."
-        : "Primary view: 387 U.S. metropolitan statistical areas. Switch to see the 720 Accel Marketplace markets.";
       const dnote = document.getElementById("marketsDocNote");
       if (dnote) dnote.classList.toggle("hidden", !mk);
       const mnote = document.getElementById("marketMethodNote");
@@ -2219,7 +2310,7 @@
         const items = list.map(([id, name]) => `<li>${btn("market", name)}</li>`).join("");
         return `<div class="bg-white border border-accel-border p-6" id="crosswalkBlock">
             <h2 class="font-serif text-xl font-bold text-accel-navy mb-1">Marketplace ${list.length === 1 ? "Market" : "Markets"} Overlapping This Metro</h2>
-            <p class="text-xs text-accel-muted mb-3">${list.length ? `This metro shares counties with ${list.length} of the 720 Accel Marketplace ${list.length === 1 ? "market" : "markets"}. Open one to see it in the market perspective.` : "No Marketplace market overlap is recorded for this metro."}</p>
+            <p class="text-xs text-accel-muted mb-3">${list.length ? `This metro shares counties with ${list.length} of the 720 Accel Marketplace markets. Open one to see it in the market perspective.` : "No Marketplace market overlap is recorded for this metro."}</p>
             <ul class="xw-list">${items}</ul></div>`;
       }
       const list = (m.meta.metros || []).map(c => METRO_NAME_BY_CBSA[c]).filter(Boolean);
@@ -2227,7 +2318,7 @@
       const typeLabel = { metro: "metropolitan", micropolitan: "micropolitan", "rural/noncore": "rural" }[m.meta.type] || m.meta.type;
       return `<div class="bg-white border border-accel-border p-6" id="crosswalkBlock">
           <h2 class="font-serif text-xl font-bold text-accel-navy mb-1">Metros Overlapping This Market</h2>
-          <p class="text-xs text-accel-muted mb-3">Market type: ${escHtml(typeLabel)}. ${list.length ? `This market shares counties with ${list.length} of the 387 ${list.length === 1 ? "metro" : "metros"}. Open one to see it in the primary metro perspective.` : "This market does not overlap any of the 387 metros."}</p>
+          <p class="text-xs text-accel-muted mb-3">Market type: ${escHtml(typeLabel)}. ${list.length ? `This market shares counties with ${list.length} of the 387 metros. Open one to see it in the primary metro perspective.` : "This market does not overlap any of the 387 metros."}</p>
           <ul class="xw-list">${items}</ul></div>`;
     }
     window.setPerspective = setPerspective;
@@ -2254,7 +2345,7 @@
       if (!list) return;
       list.innerHTML = DOCUMENTS.map(d => `
         <article class="doc-card bg-white border border-accel-border p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-5 sm:gap-7">
-          <a href="${d.file}" target="_blank" rel="noopener" class="doc-thumb block border border-accel-border bg-white self-start" aria-label="Open PDF: ${d.title}">
+          <a href="${d.file}" target="_blank" rel="noopener" class="doc-thumb block border border-accel-border bg-white self-start" aria-label="Open PDF: ${d.title}" aria-haspopup="dialog" data-pdf-gate="open" data-pdf-item="720 Markets PDF">
             ${d.thumb ? `<img src="${d.thumb}" alt="First page of ${d.title}" width="935" height="1210" loading="lazy" class="w-full h-auto block">` : ""}
           </a>
           <div class="flex flex-col gap-3">
@@ -2264,8 +2355,8 @@
             </div>
             <p class="text-sm text-accel-ink leading-relaxed max-w-2xl">${d.description}</p>
             <div class="flex flex-wrap gap-3 mt-1">
-              <a href="${d.file}" target="_blank" rel="noopener" class="share-btn inline-flex items-center no-underline">Open PDF</a>
-              <a href="${d.file}" download="${d.downloadName}" class="share-btn share-btn-secondary inline-flex items-center no-underline">Download</a>
+              <a href="${d.file}" target="_blank" rel="noopener" class="share-btn inline-flex items-center no-underline" aria-haspopup="dialog" data-pdf-gate="open" data-pdf-item="720 Markets PDF">Open PDF</a>
+              <a href="${d.file}" download="${d.downloadName}" class="share-btn share-btn-secondary inline-flex items-center no-underline" aria-haspopup="dialog" data-pdf-gate="download" data-pdf-item="720 Markets PDF">Download PDF</a>
             </div>
           </div>
         </article>`).join("");
@@ -2355,7 +2446,7 @@
     async function shareCurrentProfile() {
       const m = currentDetailArea();
       const url = shareUrlFor(m);
-      const title = `${m.name}: 2026 Regional Competitive Benchmark Index`;
+      const title = `${m.name}: 2027.1 Regional Competitive Benchmark Index`;
       if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
         try { await navigator.share({ title, text: title, url }); showShareStatus("Shared."); return; }
         catch (e) { if (e && e.name === "AbortError") return; }
@@ -2372,7 +2463,7 @@
       const st = document.getElementById("shareStatus"); if (st) st.textContent = "";
       const btn = document.getElementById("shareProfileBtn");
       if (btn) btn.setAttribute("aria-label", `Share the link to the ${m.name} profile`);
-      document.title = `${m.name} | 2026 Regional Competitive Benchmark Index | Accel Analysis`;
+      document.title = `${m.name} | 2027.1 Regional Competitive Benchmark Index | Accel Analysis`;
     }
     async function copyAreaName() {
       const m = currentDetailArea();
@@ -2603,7 +2694,7 @@
       a.addEventListener("dragstart", e => e.preventDefault());
       a.href = overviewHref();
       const name = (document.getElementById("detailTitle") || {}).textContent || "";
-      a.setAttribute("aria-label", (name ? name.trim() + " photo. " : "") + "Go to the 2026 Report Overview");
+      a.setAttribute("aria-label", (name ? name.trim() + " photo. " : "") + "Go to the 2027.1 Report Overview");
       visual.parentNode.insertBefore(a, visual);
       a.appendChild(visual);
       if (!visual.classList.contains("area-photo-placeholder")) {
@@ -2647,6 +2738,417 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(() => { hook(); placePerspectiveBar(); }, 0));
     else setTimeout(() => { hook(); placePerspectiveBar(); }, 0);
     window.addEventListener("load", () => { hook(); placePerspectiveBar(); });
+  })();
+  </script>
+
+  <style id="pdf-gate-print">
+    /* ===== PDF gate: print layout for profiles (staged for review) ===== */
+    .pdf-print-nudge { display: none; }
+    @media print {
+      /* Hide the profile photo gallery entirely: photos, carousel controls, dots, credit and count. */
+      #page-detail #detailPhoto { display: none !important; margin: 0 !important; padding: 0 !important; }
+      /* Let long blocks (the 36 indicators table) flow across pages instead of jumping to the next page. */
+      #detailBody > div { break-inside: auto; }
+      #detailBody table tr, #detailBody table thead { break-inside: avoid; }
+      #detailBody h2, #detailBody h3 { break-after: avoid; }
+      #detailBody { padding-bottom: 0 !important; }
+      /* Not yet submitted: replace the profile with a short nudge. */
+      html.pdf-gate-locked body:has(#page-detail:not(.hidden)) #page-detail > :not(#pdfPrintNudge) { display: none !important; }
+      html.pdf-gate-locked body:has(#page-detail:not(.hidden)) #pdfPrintNudge { display: block !important; margin: 48pt 0 0; padding: 28pt 28pt 24pt; border: 1pt solid #D5DCEA; border-top: 4pt solid #0163FD; }
+      html.pdf-gate-locked body:has(#page-detail:not(.hidden)) main > section:not(#page-detail) { display: none !important; }
+      .pdf-print-nudge-brand { font-size: 10pt; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; font-weight: 600; margin: 0 0 10pt; }
+      .pdf-print-nudge-title { font-family: "Playfair Display", Georgia, serif; font-size: 24pt; color: #00072E; margin: 0 0 12pt; }
+      .pdf-print-nudge-text { font-size: 12pt; line-height: 1.5; color: #1B1B1B; margin: 0 0 18pt; }
+      .pdf-print-nudge-site { font-size: 10pt; color: #5E5E5E; margin: 0; }
+    }
+  </style>
+  <!-- ==================== PDF contact gate (staged for review) ==================== -->
+  <style>
+    .pdf-gate-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 7, 46, 0.55); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .pdf-gate-overlay[hidden] { display: none !important; }
+    .pdf-gate-dialog { position: relative; width: 100%; max-width: 460px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; background: #FFFFFF; color: #1B1B1B; border-top: 4px solid #0163FD; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 7, 46, 0.30); padding: 28px 28px 24px; font-family: "Open Sans", -apple-system, BlinkMacSystemFont, sans-serif; margin: auto; }
+    .pdf-gate-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: #5E5E5E; font-size: 26px; line-height: 1; cursor: pointer; }
+    .pdf-gate-close:hover { background: #F2F6FF; color: #00072E; }
+    .pdf-gate-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: 0 40px 6px 0; }
+    .pdf-gate-title { font-family: "Playfair Display", Georgia, serif; font-size: 26px; line-height: 1.2; font-weight: 700; color: #00072E; margin: 0 40px 8px 0; }
+    .pdf-gate-intro { font-size: 15px; line-height: 1.5; color: #5E5E5E; margin: 0 0 18px; }
+    .pdf-gate-intro strong { color: #00072E; font-weight: 600; }
+    .pdf-gate-field { margin-bottom: 14px; }
+    .pdf-gate-field label { display: block; font-size: 14px; font-weight: 600; color: #00072E; margin-bottom: 6px; }
+    .pdf-gate-field label .pdf-gate-optional { font-weight: 400; color: #5E5E5E; }
+    .pdf-gate-field input { display: block; width: 100%; min-height: 46px; padding: 10px 12px; font-size: 17px; font-family: inherit; color: #1B1B1B; background: #FFFFFF; border: 1px solid #B8C3DC; border-radius: 8px; box-sizing: border-box; }
+    .pdf-gate-field input:focus { outline: none; border-color: #0163FD; box-shadow: 0 0 0 3px rgba(1, 99, 253, 0.20); }
+    .pdf-gate-field input[aria-invalid="true"] { border-color: #B42318; }
+    .pdf-gate-field input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.18); }
+    .pdf-gate-error { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: #B42318; font-weight: 600; }
+    .pdf-gate-error[hidden] { display: none; }
+    .pdf-gate-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .pdf-gate-submit { flex: 1 1 auto; min-height: 46px; padding: 10px 20px; border-radius: 8px; border: 1px solid #0163FD; background: #0163FD; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .pdf-gate-submit:hover { background: #2F5597; border-color: #2F5597; }
+    .pdf-gate-submit[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
+    .pdf-gate-cancel { min-height: 46px; padding: 10px 18px; border-radius: 8px; border: 1px solid #D5DCEA; background: #FFFFFF; color: #0163FD; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .pdf-gate-cancel:hover { background: #F2F6FF; }
+    .pdf-gate-dialog :focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
+    .pdf-gate-privacy { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: #5E5E5E; }
+    .pdf-gate-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+    @media (max-width: 639px) {
+      .pdf-gate-overlay { padding: 12px; align-items: flex-end; }
+      .pdf-gate-dialog { padding: 24px 20px 20px; border-radius: 14px; }
+      .pdf-gate-title { font-size: 24px; }
+      .pdf-gate-intro, .pdf-gate-privacy { font-size: 16px; }
+      .pdf-gate-field label, .pdf-gate-error { font-size: 16px; }
+      .pdf-gate-actions { flex-direction: column-reverse; }
+      .pdf-gate-submit, .pdf-gate-cancel { width: 100%; font-size: 17px; }
+    }
+    @media print { .pdf-gate-overlay { display: none !important; } }
+  </style>
+  <script>
+  (function () {
+    "use strict";
+
+    // Google Apps Script web app URL (ends in /exec). Leave empty until the script is deployed;
+    // while empty, a valid submission is remembered in the browser and the download proceeds.
+    const PDF_GATE_ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
+
+    const STORAGE_KEY = "accelCbiPdfGate.v1";
+    const SEND_TIMEOUT_MS = 6000;
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    let pending = null;      // action waiting for the form
+    let lastTrigger = null;  // element to return focus to
+    let sending = false;
+    const memoryStore = {};  // fallback when localStorage is unavailable
+
+    function readSaved() {
+      try { const v = localStorage.getItem(STORAGE_KEY); if (v) return JSON.parse(v); } catch (e) {}
+      return memoryStore[STORAGE_KEY] || null;
+    }
+    function saveSubmission(data) {
+      memoryStore[STORAGE_KEY] = data;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+    function isUnlocked() { const s = readSaved(); return !!(s && s.name && s.email); }
+    function syncUnlockClass() {
+      const un = isUnlocked();
+      document.documentElement.classList.toggle("pdf-gate-unlocked", un);
+      document.documentElement.classList.toggle("pdf-gate-locked", !un);
+      const n = document.getElementById("pdfPrintNudgeTitle");
+      const t = document.getElementById("detailTitle");
+      if (n) n.textContent = t ? t.textContent.trim() : "";
+    }
+    syncUnlockClass();
+    window.addEventListener("beforeprint", syncUnlockClass);
+    window.addEventListener("storage", e => { if (!e.key || e.key === STORAGE_KEY) syncUnlockClass(); });
+    window.addEventListener("hashchange", () => setTimeout(syncUnlockClass, 0));
+
+    // ---------- modal ----------
+    let overlay, dialog, form, els;
+    function buildModal() {
+      if (overlay) return;
+      overlay = document.createElement("div");
+      overlay.className = "pdf-gate-overlay";
+      overlay.id = "pdfGateOverlay";
+      overlay.hidden = true;
+      overlay.innerHTML = `
+        <div class="pdf-gate-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfGateTitle" aria-describedby="pdfGateIntro" tabindex="-1">
+          <button type="button" class="pdf-gate-close" id="pdfGateClose" aria-label="Close">&times;</button>
+          <p class="pdf-gate-eyebrow">Accel Analysis</p>
+          <h2 class="pdf-gate-title" id="pdfGateTitle">Get Your PDF</h2>
+          <p class="pdf-gate-intro" id="pdfGateIntro">Enter your details to continue to <strong id="pdfGateItem"></strong>.</p>
+          <form id="pdfGateForm" novalidate>
+            <div class="pdf-gate-field">
+              <label for="pdfGateName">Name</label>
+              <input id="pdfGateName" name="name" type="text" autocomplete="name" required aria-required="true" aria-describedby="pdfGateNameError" maxlength="200">
+              <p class="pdf-gate-error" id="pdfGateNameError" role="alert" hidden></p>
+            </div>
+            <div class="pdf-gate-field">
+              <label for="pdfGateEmail">Email</label>
+              <input id="pdfGateEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="pdfGateEmailError" maxlength="254">
+              <p class="pdf-gate-error" id="pdfGateEmailError" role="alert" hidden></p>
+            </div>
+            <div class="pdf-gate-field">
+              <label for="pdfGateOrg">Organization <span class="pdf-gate-optional">(optional)</span></label>
+              <input id="pdfGateOrg" name="organization" type="text" autocomplete="organization" maxlength="200">
+            </div>
+            <div class="pdf-gate-hp" aria-hidden="true">
+              <label for="pdfGateWebsite">Leave this field empty</label>
+              <input id="pdfGateWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <div class="pdf-gate-actions">
+              <button type="button" class="pdf-gate-cancel" id="pdfGateCancel">Cancel</button>
+              <button type="submit" class="pdf-gate-submit" id="pdfGateSubmit">Continue</button>
+            </div>
+            <p class="pdf-gate-privacy">We'll use your details to follow up with you about this study.</p>
+          </form>
+        </div>`;
+      document.body.appendChild(overlay);
+      dialog = overlay.querySelector(".pdf-gate-dialog");
+      form = overlay.querySelector("#pdfGateForm");
+      els = {
+        item: overlay.querySelector("#pdfGateItem"),
+        name: overlay.querySelector("#pdfGateName"),
+        email: overlay.querySelector("#pdfGateEmail"),
+        org: overlay.querySelector("#pdfGateOrg"),
+        hp: overlay.querySelector("#pdfGateWebsite"),
+        nameErr: overlay.querySelector("#pdfGateNameError"),
+        emailErr: overlay.querySelector("#pdfGateEmailError"),
+        submit: overlay.querySelector("#pdfGateSubmit"),
+        title: overlay.querySelector("#pdfGateTitle")
+      };
+      overlay.querySelector("#pdfGateClose").addEventListener("click", () => closeModal());
+      overlay.querySelector("#pdfGateCancel").addEventListener("click", () => closeModal());
+      overlay.addEventListener("mousedown", e => { if (e.target === overlay) closeModal(); });
+      form.addEventListener("submit", onSubmit);
+      [els.name, els.email].forEach(inp => inp.addEventListener("input", () => { if (inp.getAttribute("aria-invalid") === "true") validate(); }));
+      overlay.addEventListener("keydown", onKeydown);
+    }
+
+    function setBackgroundInert(on) {
+      Array.from(document.body.children).forEach(ch => {
+        if (ch === overlay || ch.tagName === "SCRIPT" || ch.tagName === "STYLE") return;
+        if (on) { if (!ch.hasAttribute("inert")) { ch.setAttribute("inert", ""); ch.setAttribute("data-pdf-gate-inert", ""); } }
+        else if (ch.hasAttribute("data-pdf-gate-inert")) { ch.removeAttribute("inert"); ch.removeAttribute("data-pdf-gate-inert"); }
+      });
+    }
+
+    function openModal(action, trigger) {
+      buildModal();
+      pending = action;
+      lastTrigger = trigger || document.activeElement;
+      const isPrint = action.kind === "print";
+      els.title.textContent = "Get Your PDF";
+      els.item.textContent = action.item;
+      els.submit.textContent = (isPrint || action.kind === "pdf" || action.kind === "download") ? "Continue to Download" : "Continue to PDF";
+      form.reset();
+      clearErrors();
+      overlay.hidden = false;
+      document.documentElement.style.overflow = "hidden";
+      setBackgroundInert(true);
+      setTimeout(() => els.name.focus(), 0);
+    }
+
+    function closeModal(opts) {
+      if (!overlay || overlay.hidden) return;
+      overlay.hidden = true;
+      document.documentElement.style.overflow = "";
+      setBackgroundInert(false);
+      pending = null;
+      if (!(opts && opts.keepFocus === false) && lastTrigger && typeof lastTrigger.focus === "function" && document.contains(lastTrigger)) {
+        try { lastTrigger.focus({ preventScroll: true }); } catch (e) { lastTrigger.focus(); }
+      }
+    }
+
+    function onKeydown(e) {
+      if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+      if (e.key !== "Tab") return;
+      const focusables = Array.from(dialog.querySelectorAll('button, input, [href], [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.disabled && el.tabIndex !== -1 && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+
+    function clearErrors() {
+      [[els.name, els.nameErr], [els.email, els.emailErr]].forEach(([inp, err]) => { err.hidden = true; err.textContent = ""; inp.removeAttribute("aria-invalid"); });
+    }
+    function showError(inp, err, msg) { inp.setAttribute("aria-invalid", "true"); err.textContent = msg; err.hidden = false; }
+
+    function validate() {
+      clearErrors();
+      const name = els.name.value.trim();
+      const email = els.email.value.trim();
+      let firstBad = null;
+      if (!name) { showError(els.name, els.nameErr, "Enter your name."); firstBad = els.name; }
+      if (!email) { showError(els.email, els.emailErr, "Enter your email address."); firstBad = firstBad || els.email; }
+      else if (!EMAIL_RE.test(email)) { showError(els.email, els.emailErr, "Enter a valid email address, like name@example.com."); firstBad = firstBad || els.email; }
+      if (firstBad) { firstBad.focus(); return null; }
+      return { name: name, email: email, organization: els.org.value.trim() };
+    }
+
+    // ---------- sending ----------
+    function sendSubmission(payload) {
+      if (!PDF_GATE_ENDPOINT) return Promise.resolve("not-configured");
+      // text/plain keeps this a "simple" cross-origin request, so the browser skips the CORS preflight
+      // that Apps Script web apps cannot answer. The response is not read.
+      const body = JSON.stringify(payload);
+      let req;
+      try {
+        const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS) : null;
+        req = fetch(PDF_GATE_ENDPOINT, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: body,
+          keepalive: true,
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(() => "sent", () => "failed").then(r => { if (timer) clearTimeout(timer); return r; });
+      } catch (e) {
+        req = Promise.resolve("failed");
+      }
+      return req;
+    }
+
+    function onSubmit(e) {
+      e.preventDefault();
+      if (sending || !pending) return;
+      const data = validate();
+      if (!data) return;
+      const action = pending;
+      if (els.hp.value) { // automated submission: do not record, but still continue
+        finish(action);
+        return;
+      }
+      sending = true;
+      els.submit.setAttribute("aria-disabled", "true");
+      const payload = { name: data.name, email: data.email, organization: data.organization, item: action.item, page: location.href };
+      // Send first, then start the download. A slow or failed endpoint never holds the visitor for
+      // more than SEND_TIMEOUT_MS, and a valid submission always proceeds.
+      sendSubmission(payload).then(() => {
+        saveSubmission({ name: data.name, email: data.email, organization: data.organization, submittedAt: new Date().toISOString() });
+        syncUnlockClass();
+        sending = false;
+        els.submit.removeAttribute("aria-disabled");
+        finish(action);
+      });
+    }
+
+    function finish(action) {
+      closeModal({ keepFocus: false });
+      runAction(action);
+    }
+
+    // ---------- actions ----------
+    function runAction(action) {
+      if (action.kind === "print" || action.kind === "pdf") { downloadProfilePdf(); return; }
+      if (action.kind === "download") {
+        const a = document.createElement("a");
+        a.href = action.href;
+        a.download = action.downloadName || "";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      // open in a new tab
+      const w = window.open(action.href, "_blank");
+      if (w) { try { w.opener = null; } catch (e) {} }
+      else { window.location.href = action.href; } // popup blocked: open in this tab
+    }
+
+    function profileItem() {
+      let m = null;
+      try { m = typeof currentDetailArea === "function" ? currentDetailArea() : null; } catch (e) {}
+      let market = false;
+      try { market = typeof isMarketView === "function" && isMarketView(); } catch (e) {}
+      const t = document.getElementById("detailTitle");
+      const name = m && m.name ? m.name : (t ? t.textContent : "");
+      return (market ? "Market profile: " : "Metro profile: ") + String(name).trim();
+    }
+
+    // ---------- lazy loader for the client-side profile PDF generator ----------
+    let pdfLibPromise = null;
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src; s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => { s.remove(); reject(new Error("Could not load " + src)); };
+        document.head.appendChild(s);
+      });
+    }
+    function loadProfilePdfLibs() {
+      if (!pdfLibPromise) {
+        pdfLibPromise = loadScriptOnce("assets/vendor/jspdf.umd.min.js")
+          .then(() => loadScriptOnce("assets/vendor/jspdf.plugin.autotable.min.js"))
+          .then(() => loadScriptOnce("assets/profile-pdf.js"))
+          .catch(err => { pdfLibPromise = null; throw err; });
+      }
+      return pdfLibPromise;
+    }
+    let generating = false;
+    function setStatus(msg) { const el = document.getElementById("shareStatus"); if (el) el.textContent = msg || ""; }
+    function downloadProfilePdf() {
+      if (generating) return;
+      generating = true;
+      const btn = document.getElementById("printProfileBtn");
+      if (btn) btn.setAttribute("aria-busy", "true");
+      setStatus("Preparing your PDF\u2026");
+      loadProfilePdfLibs()
+        .then(() => window.AccelProfilePdf.download())
+        .then(r => { setStatus("Downloaded " + r.filename); })
+        .catch(err => { console.error("Profile PDF failed:", err); setStatus("Sorry, the PDF could not be created. Please try again."); })
+        .then(() => { generating = false; if (btn) btn.removeAttribute("aria-busy"); });
+    }
+
+    // ---------- gated controls ----------
+    // Documents: thumbnail, "Open PDF" and "Download" (anchors). Profiles: "Download PDF" (button).
+    function gatedTarget(t) {
+      if (!t || !t.closest) return null;
+      const a = t.closest("a[data-pdf-gate]");
+      if (a) return a;
+      return t.closest("#printProfileBtn");
+    }
+    function actionFor(el) {
+      if (el.id === "printProfileBtn") return { kind: "pdf", item: profileItem() };
+      return {
+        kind: el.dataset.pdfGate === "download" ? "download" : "open",
+        href: el.href,
+        downloadName: el.getAttribute("download") || "",
+        item: el.dataset.pdfItem || "720 Markets PDF"
+      };
+    }
+
+    document.addEventListener("click", function (e) {
+      const el = gatedTarget(e.target);
+      if (!el) return;
+      if (isUnlocked()) {
+        if (el.id === "printProfileBtn") return; // wrapper below generates the PDF
+        return; // anchors work normally once unlocked
+      }
+      // Locked: plain left-click and keyboard activation (click with detail 0) open the form.
+      // Ctrl/Cmd/Shift/Alt-click would open a new tab/window or download directly, so block those too.
+      e.preventDefault();
+      e.stopPropagation();
+      openModal(actionFor(el), el);
+    }, true);
+
+    // Middle-click (and other non-primary buttons) on the gated anchors
+    document.addEventListener("auxclick", function (e) {
+      const el = gatedTarget(e.target);
+      if (!el || isUnlocked()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.button === 1) openModal(actionFor(el), el);
+    }, true);
+    // Stop middle-click autoscroll from starting on a gated control while locked
+    document.addEventListener("mousedown", function (e) {
+      if (e.button !== 1) return;
+      const el = gatedTarget(e.target);
+      if (el && !isUnlocked()) e.preventDefault();
+    }, true);
+
+    // Right-click / long-press / menu key: no "Open link in new tab", "Save link as", or "Copy link address" menu while locked
+    document.addEventListener("contextmenu", function (e) {
+      const el = gatedTarget(e.target);
+      if (!el || isUnlocked()) return;
+      e.preventDefault();
+      openModal(actionFor(el), el);
+    }, true);
+    // Dragging a gated link to a tab or the desktop while locked
+    document.addEventListener("dragstart", function (e) {
+      const el = gatedTarget(e.target);
+      if (el && !isUnlocked()) e.preventDefault();
+    }, true);
+
+    // Profiles: "Download PDF" generates the PDF in the browser (no print dialog)
+    const originalPrint = window.printCurrentProfile;
+    window.printCurrentProfile = function () {
+      if (isUnlocked()) { downloadProfilePdf(); return; }
+      openModal({ kind: "pdf", item: profileItem() }, document.getElementById("printProfileBtn"));
+    };
   })();
   </script>
 </body></html>
