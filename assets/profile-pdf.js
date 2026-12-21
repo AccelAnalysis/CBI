@@ -81,10 +81,9 @@
     const subHead = kids.map(k => k.querySelector("h2")).find(h => h && /Sub-Category/i.test(h.textContent));
     const subBox = subHead ? subHead.parentElement : null;
     const subs = subBox ? Array.from(subBox.querySelectorAll("div.flex")).map(d => ({ label: txt(d.querySelector("span")), value: txt(d.querySelector("strong")) })) : [];
-    const table = body.querySelector("table");
-    const indBox = table ? table.closest("#detailBody > div") : null;
-    const head = table ? Array.from(table.querySelectorAll("thead th")).map(txt) : [];
-    const rows = table ? Array.from(table.querySelectorAll("tbody tr")).map(tr => Array.from(tr.children).map(td => ({ text: txt(td), missing: td.classList.contains("italic") }))) : [];
+    // Insights replace the full indicator table in the PDF (the table stays on the profile page).
+    let insights = null;
+    try { insights = window.AccelProfileInsights ? window.AccelProfileInsights.current() : null; } catch (e) { insights = null; }
     return {
       market: market,
       kind: market ? "Marketplace Market Profile" : "Metropolitan Area Profile",
@@ -95,10 +94,7 @@
       overlap: overlap,
       subTitle: subHead ? txt(subHead) : "9 Sub-Category Scores",
       subs: subs,
-      indTitle: indBox ? txt(indBox.querySelector("h2")) : "36 Indicators: Published Values",
-      indNote: indBox ? txt(indBox.querySelector("p")) : "",
-      head: head,
-      rows: rows,
+      insights: insights,
       photos: collectPhotos(market),
       slug: profileSlug(market),
       edition: editionLabel()
@@ -204,40 +200,77 @@
       y += rowsN * rh + 18;
     }
 
-    // indicators table
-    if (d.rows.length) {
-      need(130);
-      heading(d.indTitle);
-      if (d.indNote) { paragraph(d.indNote, 8.5, MUTED); y += 6; }
-      doc.autoTable({
-        startY: y,
-        head: [d.head.slice()],
-        body: d.rows.map(r => r.map(c => c.text)),
-        margin: { left: M, right: M, top: TOP, bottom: PAGE_H - BOTTOM },
-        theme: "grid",
-        styles: { font: "helvetica", fontSize: 7.6, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, textColor: INK, lineColor: LINE, lineWidth: 0.4, valign: "top", overflow: "linebreak" },
-        headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7.6 },
-        alternateRowStyles: { fillColor: [248, 250, 255] },
-        columnStyles: {
-          0: { cellWidth: 28, fontStyle: "bold", textColor: NAVY },
-          1: { cellWidth: 104 },
-          2: { cellWidth: 58, halign: "right" },
-          3: { cellWidth: 48, halign: "right" },
-          4: { cellWidth: 46, halign: "right" },
-          5: { cellWidth: "auto" },
-          6: { cellWidth: 46 }
-        },
-        rowPageBreak: "avoid",
-        showHead: "everyPage",
-        didParseCell: data => {
-          if (data.section === "head" && data.column.index >= 2 && data.column.index <= 4) data.cell.styles.halign = "right";
-          if (data.section === "body") {
-            const cell = d.rows[data.row.index] && d.rows[data.row.index][data.column.index];
-            if (cell && cell.missing) { data.cell.styles.textColor = MUTED; data.cell.styles.fontStyle = "italic"; }
+    // insights (in place of the full indicator table)
+    if (d.insights) {
+      const ins = d.insights;
+      need(150);
+      heading("Insights");
+      (ins.summary || []).forEach(t => { paragraph(t, 9.5, INK); y += 3; });
+      y += 6;
+
+      const drawList = (x, w, title, items) => {
+        let yy = y;
+        setFont("bold", 9.5, NAVY); doc.text(title, x, yy + 10); yy += 16;
+        items.forEach(it => {
+          setFont("normal", 9, INK);
+          const nameLines = doc.splitTextToSize(it.name, w - 70);
+          doc.text(nameLines, x, yy + 9);
+          setFont("bold", 9, NAVY); doc.text(it.value, x + w, yy + 9, { align: "right" });
+          yy += nameLines.length * 11;
+          setFont("normal", 8, MUTED); doc.text(it.rank, x, yy + 8); yy += 14;
+          doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.4); doc.line(x, yy - 3, x + w, yy - 3);
+        });
+        return yy;
+      };
+      if ((ins.strongest && ins.strongest.length) || (ins.weakest && ins.weakest.length)) {
+        need(110);
+        const gap = 20, w = (CW - gap) / 2;
+        const y1 = drawList(M, w, ins.strongTitle || "Strongest indicators", ins.strongest || []);
+        const y2 = drawList(M + w + gap, w, ins.weakTitle || "Weakest indicators", ins.weakest || []);
+        y = Math.max(y1, y2) + 2;
+      } else if (ins.available && ins.available.length) {
+        need(60);
+        y = drawList(M, CW, "Available indicators", ins.available) + 2;
+      }
+      if (ins.endsNote) { paragraph(ins.endsNote, 8, MUTED); }
+      y += 10;
+
+      const sub = (t) => { need(60); setFont("bold", 10.5, NAVY); doc.text(t, M, y + 10); y += 18; };
+      if (ins.incpe || ins.scarcity) {
+        sub("Inc. 5000 Firms and Private Equity");
+        if (ins.incpe) { paragraph(ins.incpe, 9.5, INK); y += 3; }
+        if (ins.scarcity) ins.scarcity.text.forEach((t, k) => { paragraph(t, k ? 8.5 : 9.5, k ? MUTED : INK); y += 3; });
+        y += 8;
+      }
+      if (ins.peers) {
+        const p = ins.peers;
+        need(140);
+        sub("Peer Comparison");
+        paragraph(p.why, 9, MUTED); y += 5;
+        doc.autoTable({
+          startY: y,
+          head: [p.head.slice()],
+          body: p.rows.map(r => r.cells.slice()),
+          margin: { left: M, right: M, top: TOP, bottom: PAGE_H - BOTTOM },
+          theme: "grid",
+          styles: { font: "helvetica", fontSize: 8, cellPadding: { top: 3.5, bottom: 3.5, left: 4, right: 4 }, textColor: INK, lineColor: LINE, lineWidth: 0.4, valign: "middle" },
+          headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7.8 },
+          columnStyles: { 0: { cellWidth: "auto" }, 1: { halign: "right", cellWidth: 62 }, 2: { halign: "right", cellWidth: 62 }, 3: { halign: "right", cellWidth: 66 }, 4: { halign: "right", cellWidth: 60 }, 5: { halign: "right", cellWidth: 48 }, 6: { halign: "right", cellWidth: 54 } },
+          didParseCell: data => {
+            if (data.section === "head" && data.column.index >= 1) data.cell.styles.halign = "right";
+            if (data.section === "body" && p.rows[data.row.index] && p.rows[data.row.index].self) { data.cell.styles.fillColor = ICE; data.cell.styles.fontStyle = "bold"; data.cell.styles.textColor = NAVY; }
           }
-        }
-      });
-      y = doc.lastAutoTable.finalY + 20;
+        });
+        y = doc.lastAutoTable.finalY + 8;
+        p.notes.forEach(t => { paragraph(t, 9, INK); y += 3; });
+        y += 8;
+      }
+      if (ins.cross && ins.cross.paras.length) {
+        sub(ins.cross.title);
+        ins.cross.paras.forEach(t => { paragraph(t, 9, INK); y += 3; });
+        y += 8;
+      }
+      y += 4;
     }
 
     // photo credits

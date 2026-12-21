@@ -1045,6 +1045,76 @@
       <!-- The view-by switch is moved here, below the hero, while the overview is shown -->
       <div id="segBarSlotOverview"></div>
 
+      <!-- Why the Regional CBI Matters: context and pillar visualization -->
+      <section class="band band-white" id="whyCbi" aria-labelledby="whyCbiTitle">
+        <style>
+          #whyCbi .ctx-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; }
+          #whyCbi p { line-height: 1.65; }
+          #whyCbi .ctx-lede { font-size: 1.125rem; color: #1B1B1B; max-width: 70ch; }
+          #whyCbi .ctx-pillars { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
+          @media (min-width: 900px) { #whyCbi .ctx-pillars { grid-template-columns: repeat(3, 1fr); } }
+          #whyCbi .ctx-pillar { background: #FFFFFF; border: 1px solid #D5DCEA; border-top: 3px solid #0163FD; border-radius: 10px; padding: 20px 22px; }
+          #whyCbi .ctx-pillar h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.25rem; color: #00072E; margin: 0 0 8px; }
+          #whyCbi .ctx-pillar p { font-size: 0.9375rem; color: #1B1B1B; margin: 0 0 12px; }
+          #whyCbi .ctx-subs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+          #whyCbi .ctx-subs li { font-size: 0.8125rem; font-weight: 600; color: #2F5597; background: #F2F6FF; border: 1px solid #D5DCEA; border-radius: 999px; padding: 4px 10px; }
+          #whyCbi .ctx-viz { margin-top: 40px; padding-top: 32px; border-top: 1px solid #D5DCEA; }
+          #whyCbi .ctx-panels { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 20px; }
+          @media (min-width: 768px) { #whyCbi .ctx-panels { grid-template-columns: repeat(3, 1fr); } }
+          #whyCbi .ctx-panel { margin: 0; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 10px; padding: 14px 12px 10px; }
+          #whyCbi .ctx-panel-title { font-size: 0.875rem; font-weight: 700; color: #00072E; text-align: center; margin-bottom: 4px; }
+          #whyCbi .ctx-scatter { width: 100%; height: auto; display: block; font-family: 'Open Sans', Arial, sans-serif; }
+          #whyCbi .ctx-panel-r { text-align: center; font-size: 0.875rem; color: #5E5E5E; margin: 2px 0 0; }
+          #whyCbi .ctx-panel-r strong { color: #00072E; font-variant-numeric: tabular-nums; }
+          #whyCbi .ctx-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+        </style>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+          <p class="ctx-eyebrow">Understanding the Index</p>
+          <h2 id="whyCbiTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-2">Why Regional Competitiveness Matters</h2>
+          <div class="mt-4 space-y-4">
+            <p class="ctx-lede">Every regional economy competes: for employers deciding where to invest and expand, for the workers and graduates who choose where to build their careers, and for the capital that funds new firms. The conditions a region offers, and the results it delivers, shape those decisions. Competitiveness is not about size. A smaller metro can offer a stronger environment for growth than a much larger one.</p>
+            <p class="text-base text-accel-muted max-w-3xl">The Regional Competitive Benchmark Index (CBI) measures that competitiveness in a size-neutral way. It scores 387 U.S. metropolitan areas, and separately the 720 Accel Marketplace markets, on 36 indicators expressed as rates, shares, or per-capita figures, so places of very different sizes can be compared fairly. Each area receives a national rank and a rank within its U.S. Census Region, because the regions an area competes with most directly are often its neighbors.</p>
+            <p class="text-base text-accel-muted max-w-3xl">The study is useful because it shows not only where an area stands, but why. Its profile sets out its strongest and weakest indicators, compares it with areas ranked nearby in its region, and shows how its metro and Marketplace market rankings differ. That gives economic development organizations, employers, investors, and community leaders a common, evidence-based starting point for deciding where to focus.</p>
+          </div>
+
+          <h3 class="font-serif text-xl sm:text-2xl font-bold text-accel-navy mt-10">What the Three Pillars Mean</h3>
+          <p class="text-base text-accel-muted mt-2 max-w-3xl">The composite CBI combines three pillars, weighted equally. Each pillar is the average of three sub-categories, and each sub-category is built from four indicators.</p>
+          <div class="ctx-pillars">
+            <div class="ctx-pillar">
+              <h3>Economic Foundations</h3>
+              <p>The underlying conditions in which businesses and residents operate: what it costs to do business and to live there, how well people and goods can move, and how livable and safe the area is.</p>
+              <ul class="ctx-subs" aria-label="Economic Foundations sub-categories"><li>Business Tax &amp; Cost</li><li>Infrastructure &amp; Mobility</li><li>Livability &amp; Safety</li></ul>
+            </div>
+            <div class="ctx-pillar">
+              <h3>Economic Agents</h3>
+              <p>The people and firms that drive the economy: the skills and participation of the workforce, the productivity of regional industries, and the area's capacity for entrepreneurship and innovation.</p>
+              <ul class="ctx-subs" aria-label="Economic Agents sub-categories"><li>Human Capital</li><li>Regional Productivity</li><li>Entrepreneurship &amp; Innovation</li></ul>
+            </div>
+            <div class="ctx-pillar">
+              <h3>Desired Outcomes</h3>
+              <p>The results a competitive economy produces: growth in population, jobs, and output, the affluence and incomes of residents, and how widely economic opportunity is shared.</p>
+              <ul class="ctx-subs" aria-label="Desired Outcomes sub-categories"><li>Growth &amp; Momentum</li><li>Affluence &amp; Income</li><li>Economic Inclusion</li></ul>
+            </div>
+          </div>
+
+          <div class="ctx-viz">
+            <p class="ctx-eyebrow">How the Pillars Relate &middot; <span id="pillarVizKind">387 metros</span></p>
+            <h3 class="font-serif text-xl sm:text-2xl font-bold text-accel-navy mt-2">Agents and Outcomes Move Together; Foundations Stand Apart</h3>
+            <p class="text-base text-accel-ink mt-3 max-w-3xl" id="pillarVizLead"></p>
+            <div class="ctx-panels" id="pillarViz"></div>
+            <p class="text-sm text-accel-muted mt-4 max-w-4xl" id="pillarVizNote"></p>
+          </div>
+
+          <h3 class="font-serif text-xl sm:text-2xl font-bold text-accel-navy mt-10">Use the Study</h3>
+          <p class="text-base text-accel-muted mt-2 max-w-3xl">Find your metro or market, see where it ranks nationally and in its region, and read the insights on its profile. Then compare it with its peers to see where it leads and where it lags.</p>
+          <div class="ctx-cta">
+            <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-primary">Browse the profiles &rarr;</button>
+            <button type="button" onclick="navigateTo('hub')" class="hero-btn hero-btn-secondary">Open the explorer and comparison &rarr;</button>
+            <button type="button" onclick="navigateTo('methodology')" class="hero-btn hero-btn-secondary">Read the methodology &rarr;</button>
+          </div>
+        </div>
+      </section>
+
       <div class="band band-tint">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
           <div class="flex items-baseline justify-between gap-4 mb-6">
@@ -3381,4 +3451,6 @@
     else init();
   })();
   </script>
+  <script src="assets/profile-insights.js"></script>
+  <script src="assets/report-context.js"></script>
 </body></html>
