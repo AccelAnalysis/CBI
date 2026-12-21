@@ -625,11 +625,6 @@
     button, summary { display: inline-flex; align-items: center; }
     td button, th button { min-height: 44px; padding-left: 8px; padding-right: 8px; }
     select, input[type="text"] { min-height: 44px; border-color: var(--aa-field) !important; }
-    input[type="range"].research-slider { min-height: 44px; background: transparent; }
-    input[type="range"].research-slider::-webkit-slider-runnable-track { height: 4px; background: #B8C2D6; border-radius: 2px; }
-    input[type="range"].research-slider::-webkit-slider-thumb { background: var(--aa-blue); border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px var(--aa-blue); margin-top: -6px; width: 20px; height: 20px; }
-    input[type="range"].research-slider::-moz-range-track { height: 4px; background: #B8C2D6; }
-    input[type="range"].research-slider::-moz-range-thumb { background: var(--aa-blue); border: 2px solid #FFFFFF; width: 18px; height: 18px; }
     .cmp-control { min-height: 44px; }
     footer button, footer a { min-height: 44px; display: inline-flex; align-items: center; }
     .brand-mark { height: 36px; width: auto; display: block; }
@@ -837,7 +832,7 @@
     /* ===== Hero reorganization: stacked hero, buttons and model scope under the view-by switch ===== */
     .hero-intro { max-width: 60rem; }
     .hero-intro .hero-lede { font-size: 1.25rem; max-width: 56rem; }
-    .hero-figure-wide .hero-img { aspect-ratio: 24 / 9; object-position: center 58%; }
+    .hero-figure-wide .hero-img { aspect-ratio: 24 / 9; object-position: center 32%; }
     .overview-hero-controls { display: none; }
     #perspectiveBar.in-overview .overview-hero-controls { display: block; }
     #perspectiveBar.in-overview { border-bottom: 0; background: #FFFFFF; }
@@ -852,6 +847,33 @@
       .hero-figure-wide .hero-img { aspect-ratio: 16 / 10; }
       .overview-hero-controls { padding-bottom: 32px; }
     }
+    /* ===== Overview hero carousel: four skyline photos, profile-carousel look (adjustments working copy) ===== */
+    .hero-carousel { position: relative; overflow: hidden; border: 1px solid var(--aa-line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,7,46,0.10); background: #F2F6FF; aspect-ratio: 24 / 9; touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
+    .hero-carousel:focus-visible { outline: 3px solid #0163FD; outline-offset: 2px; }
+    .hero-carousel-track { position: absolute; inset: 0; }
+    .hero-carousel-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 900ms ease; }
+    .hero-carousel-slide.is-active { opacity: 1; }
+    .hero-figure-wide .hero-carousel .hero-img { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; object-fit: cover; object-position: center 32%; -webkit-user-drag: none; }
+    .hero-carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; border-radius: 999px; border: 1px solid #D5DCEA; background: rgba(255,255,255,0.92); color: #00072E; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,7,46,0.18); }
+    .hero-carousel-btn:hover { background: #FFFFFF; color: #0163FD; }
+    .hero-carousel-btn:focus-visible { outline: 3px solid #0163FD; outline-offset: 2px; }
+    .hero-carousel-btn.prev { left: 12px; }
+    .hero-carousel-btn.next { right: 12px; }
+    .hero-carousel-dots { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 3; display: flex; gap: 0; padding: 2px 6px; border-radius: 999px; background: rgba(0,7,46,0.45); }
+    .hero-carousel-dot { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 999px; }
+    .hero-carousel-dot span { width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,7,46,0.35); transition: background-color 200ms ease, transform 200ms ease; }
+    .hero-carousel-dot:hover span { background: #FFFFFF; }
+    .hero-carousel-dot[aria-current="true"] span { background: #0163FD; border-color: #FFFFFF; transform: scale(1.25); }
+    .hero-carousel-dot:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -2px; }
+    @media (max-width: 639px) {
+      .hero-carousel { aspect-ratio: 16 / 10; }
+      .hero-carousel-btn { width: 38px; height: 38px; font-size: 17px; }
+      .hero-carousel-btn.prev { left: 8px; }
+      .hero-carousel-btn.next { right: 8px; }
+      .hero-carousel-dots { bottom: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .hero-carousel-slide, .hero-carousel-dot span { transition: none; } }
+    @media print { .hero-carousel-btn, .hero-carousel-dots { display: none !important; } .hero-carousel-slide { transition: none; } }
     /* ===== Header menu and rankings CTA (hero reorganization working copy) ===== */
     .header-cta { min-height: 44px; }
     .menu-toggle { width: 44px; height: 44px; flex: 0 0 44px; }
@@ -969,8 +991,31 @@
             </p>
           </div>
           <figure class="hero-figure hero-figure-wide mt-8 lg:mt-10">
-            <img src="photos/header/d2bd5b6577285c.webp" width="2048" height="1152" alt="Main Street in downtown Bozeman, Montana, with historic brick storefronts" class="hero-img" decoding="async" fetchpriority="high">
-            <figcaption class="area-photo-credit">Bozeman, MT &middot; Photo: Chris06 &middot; <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener license">CC BY-SA 3.0</a> &middot; <a href="https://commons.wikimedia.org/wiki/File:Main_St,_Bozeman,_Montana_(1).JPG" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption>
+            <div class="hero-carousel" id="heroCarousel" role="region" aria-roledescription="carousel" aria-label="City skyline photos" tabindex="0">
+              <div class="hero-carousel-track">
+                <div class="hero-carousel-slide is-active" role="group" aria-roledescription="slide" aria-label="Photo 1 of 4" aria-hidden="false">
+                  <img src="photos/header/hero-calgary-aerial-skyline.webp" width="2048" height="1364" alt="Aerial view of the downtown Calgary skyline, with glass and concrete towers under a blue sky with scattered clouds" class="hero-img" decoding="async" fetchpriority="high" draggable="false">
+                </div>
+                <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="Photo 2 of 4" aria-hidden="true">
+                  <img src="photos/header/hero-minneapolis-skyline.webp" width="2400" height="1350" alt="Aerial view of the downtown Minneapolis skyline under a pale blue sky" class="hero-img" decoding="async" loading="lazy" draggable="false">
+                </div>
+                <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="Photo 3 of 4" aria-hidden="true">
+                  <img src="photos/header/hero-charlotte-uptown-skyline.webp" width="2400" height="1516" alt="Aerial view of the Uptown Charlotte skyline, with a stadium in the foreground under a blue sky" class="hero-img" decoding="async" loading="lazy" draggable="false">
+                </div>
+                <div class="hero-carousel-slide" role="group" aria-roledescription="slide" aria-label="Photo 4 of 4" aria-hidden="true">
+                  <img src="photos/header/hero-chicago-lakefront-skyline.webp" width="2400" height="1350" alt="Aerial view of the Chicago skyline along the Lake Michigan lakefront, with green parkland in the foreground" class="hero-img" decoding="async" loading="lazy" draggable="false">
+                </div>
+              </div>
+              <button type="button" class="hero-carousel-btn prev" aria-label="Previous photo">&#10094;</button>
+              <button type="button" class="hero-carousel-btn next" aria-label="Next photo">&#10095;</button>
+              <div class="hero-carousel-dots" role="group" aria-label="Choose a photo">
+                <button type="button" class="hero-carousel-dot" aria-label="Show photo 1 of 4: Calgary" aria-current="true"><span aria-hidden="true"></span></button>
+                <button type="button" class="hero-carousel-dot" aria-label="Show photo 2 of 4: Minneapolis" aria-current="false"><span aria-hidden="true"></span></button>
+                <button type="button" class="hero-carousel-dot" aria-label="Show photo 3 of 4: Charlotte" aria-current="false"><span aria-hidden="true"></span></button>
+                <button type="button" class="hero-carousel-dot" aria-label="Show photo 4 of 4: Chicago" aria-current="false"><span aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <figcaption class="area-photo-credit" id="heroCarouselCredit" aria-live="polite"><span class="area-photo-count">1 / 4</span> Calgary, Alberta &middot; Photo: Quintin Soloviev &middot; <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener license">CC BY 4.0</a> &middot; <a href="https://commons.wikimedia.org/wiki/File:Downtown_Calgary_skyline.jpg" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption>
           </figure>
         </div>
       </div>
@@ -997,8 +1042,8 @@
           <div class="bg-white border border-accel-border editorial-rule">
             <div class="p-6 sm:p-8 border-b border-accel-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div>
-                <p class="eyebrow text-accel-subtle">Stakeholder Self-Assessment</p>
-                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1" id="quickTitle">Where Does Your Metro Stand?</h2>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy" id="quickTitle">Where Does Your Metro Stand?</h2>
+                <p class="hero-eyebrow text-accel-subtle mt-2">Stakeholder Self-Assessment</p>
                 <p class="text-base text-accel-muted mt-1"><span id="quickIntro">Select any U.S. metro to compare its national and regional rank, pillar profile, and gap against the Top 3.</span></p>
               </div>
               <div class="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -1039,8 +1084,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
           <div class="standings-teaser">
             <div>
-              <p class="eyebrow text-accel-subtle">Rankings</p>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1">See Where Every <span id="teaserUnit">Metro</span> Stands</h2>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy">See Where Every <span id="teaserUnit">Metro</span> Stands</h2>
+              <p class="hero-eyebrow text-accel-subtle mt-2">Rankings</p>
               <p class="text-base text-accel-muted mt-2 max-w-2xl">The standings snapshot lists the leading <span id="teaserUnitPlural">metros</span> with national and regional ranks and pillar scores, with links to each profile. The full rankings, filters, and comparison tools are in the explorer.</p>
             </div>
             <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
@@ -1057,41 +1102,19 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <div class="border-b border-accel-border pb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div>
-            <p class="text-[11px] font-semibold tracking-[0.16em] text-accel-teal">Interactive Benchmark Hub</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy mt-1">National &amp; Regional CBI Explorer</h1>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy">National &amp; Regional CBI Explorer</h1>
+            <p class="hero-eyebrow text-accel-teal mt-2">Interactive Benchmark Hub</p>
             <p class="text-sm text-accel-muted mt-1 max-w-2xl">
-              <span id="hubIntro">Adjust pillar weights to recalculate the geometric-mean index, segment all 387 U.S. MSAs by Census Region or population tier, and compare any metro with the national and regional medians and its peers.</span>
+              <span id="hubIntro">Explore the geometric-mean index, segment all 387 U.S. MSAs by Census Region or population tier, and compare any metro with the national and regional medians and its peers.</span>
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="resetWeights()" class="px-3 py-2 text-xs font-semibold border border-accel-border bg-white text-accel-ink hover:bg-accel-sand rounded-sm">Reset equal weights</button>
-            <button type="button" onclick="exportCsv()" class="px-3 py-2 text-xs font-semibold border border-accel-navy bg-accel-navy text-white hover:bg-accel-teal rounded-sm">Export filtered CSV</button>
+            <button type="button" id="csvRequestBtn" onclick="exportCsv()" class="csv-request-btn px-4 py-2 text-sm font-semibold border border-accel-navy bg-accel-navy text-white hover:bg-accel-teal rounded-sm" aria-haspopup="dialog" data-csv-gate>Request filtered CSV</button>
           </div>
         </div>
 
-        <div class="bg-white border border-accel-border divide-y lg:divide-y-0 lg:divide-x divide-accel-border grid grid-cols-1 lg:grid-cols-12">
-          <div class="lg:col-span-7 p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold tracking-wider text-accel-navy">Pillar weighting (geometric mean)</span>
-              <span id="weightSumLabel" class="text-xs font-semibold tabular-nums text-accel-teal">Total: 100%</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <div class="flex justify-between text-xs mb-1"><span class="text-accel-muted">Foundations</span><span id="wtFoundVal" class="font-semibold tabular-nums">33%</span></div>
-                <input id="wtFound" type="range" min="5" max="80" value="33" oninput="onWeightChange()" class="research-slider w-full">
-              </div>
-              <div>
-                <div class="flex justify-between text-xs mb-1"><span class="text-accel-muted">Agents</span><span id="wtAgentsVal" class="font-semibold tabular-nums">33%</span></div>
-                <input id="wtAgents" type="range" min="5" max="80" value="33" oninput="onWeightChange()" class="research-slider w-full">
-              </div>
-              <div>
-                <div class="flex justify-between text-xs mb-1"><span class="text-accel-muted">Outcomes</span><span id="wtOutcomesVal" class="font-semibold tabular-nums">34%</span></div>
-                <input id="wtOutcomes" type="range" min="5" max="80" value="34" oninput="onWeightChange()" class="research-slider w-full">
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-5 p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div class="bg-white border border-accel-border grid grid-cols-1">
+          <div class="lg:col-span-12 p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
               <label for="hubRegionFilter" class="block text-[11px] font-semibold tracking-wider text-accel-subtle mb-1">Census region</label>
               <select id="hubRegionFilter" onchange="renderHub()" class="w-full px-2.5 py-2 text-xs border border-accel-border bg-accel-paper rounded-sm">
@@ -1266,8 +1289,8 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         <div class="border-b border-accel-border pb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div>
-            <p class="text-[11px] font-semibold tracking-[0.16em] text-accel-teal">Stakeholder Profiles</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy mt-1" id="dirTitle">387 U.S. Metro Profiles</h1>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy" id="dirTitle">387 U.S. Metro Profiles</h1>
+            <p class="hero-eyebrow text-accel-teal mt-2">Stakeholder Profiles</p>
             <p class="text-sm text-accel-muted mt-1"><span id="dirIntro">Every metropolitan statistical area has a dedicated stakeholder brief with national and regional rankings.</span></p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
@@ -1295,8 +1318,8 @@
     <section id="page-detail" class="page-view hidden">
       <!-- Print nudge (print only): shown when the visitor prints a profile from the browser menu before completing the contact form. -->
       <div id="pdfPrintNudge" class="pdf-print-nudge">
-        <p class="pdf-print-nudge-brand">Accel Analysis &middot; Regional Competitive Benchmark Index</p>
         <h1 class="pdf-print-nudge-title" id="pdfPrintNudgeTitle"></h1>
+        <p class="pdf-print-nudge-brand">Accel Analysis &middot; Regional Competitive Benchmark Index</p>
         <p class="pdf-print-nudge-text">To download this profile as a PDF, please use the <strong>Download PDF</strong> button on the profile page and complete the short form. The PDF will then download directly.</p>
         <p class="pdf-print-nudge-site">cbi.accelanalysis.com</p>
       </div>
@@ -1312,8 +1335,8 @@
         </div>
         <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 border-t-0">
           <div class="editorial-rule pt-6">
-            <p id="detailMetaLine" class="text-xs tracking-[0.16em] text-accel-link font-semibold"></p>
-            <h1 id="detailTitle" class="font-serif text-3xl sm:text-5xl font-bold text-accel-navy mt-1"></h1>
+            <h1 id="detailTitle" class="font-serif text-3xl sm:text-5xl font-bold text-accel-navy"></h1>
+            <p id="detailMetaLine" class="hero-eyebrow text-accel-teal mt-2"></p>
             <p id="detailHeadline" class="text-sm sm:text-base text-accel-muted mt-2 max-w-3xl"></p>
             <div class="share-controls mt-4 flex flex-wrap items-center gap-3" id="shareControls">
               <button type="button" id="shareProfileBtn" onclick="shareCurrentProfile()" class="share-btn">Share</button>
@@ -1333,8 +1356,8 @@
     <section id="page-methodology" class="page-view hidden">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
         <div class="border-b border-accel-border pb-6">
-          <p class="text-[11px] font-semibold tracking-[0.16em] text-accel-teal">Technical Documentation</p>
-          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy mt-1">Methodology, Scaling &amp; 2018 Audit</h1>
+          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy">Methodology, Scaling &amp; 2018 Audit</h1>
+          <p class="hero-eyebrow text-accel-teal mt-2">Technical Documentation</p>
         </div>
         <div class="bg-white border border-accel-border p-6 sm:p-8 space-y-6 text-sm text-accel-muted leading-relaxed">
           <div>
@@ -1377,8 +1400,8 @@
     <section id="page-documents" class="page-view hidden">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
         <div class="border-b border-accel-border pb-6">
-          <p class="text-[11px] font-semibold tracking-[0.16em] text-accel-teal">Library</p>
-          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy mt-1">Documents</h1>
+          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-accel-navy">Documents</h1>
+          <p class="hero-eyebrow text-accel-teal mt-2">Library</p>
           <p class="text-sm sm:text-base text-accel-muted mt-2 max-w-3xl">Reports and reference documents from Accel Analysis.</p>
         </div>
         <div id="documentsList" class="space-y-6"></div>
@@ -1489,7 +1512,8 @@
     ];
     const SCORED_INDICATORS = INDICATORS_36.filter(ind => ind.vals.some(v => v !== null && Number.isFinite(v)));
 
-    let WEIGHTS = { Foundations: 1 / 3, Agents: 1 / 3, Outcomes: 1 / 3 };
+    // Fixed pillar weights: equal thirds, as in the published rankings. Visitors cannot change them.
+    const WEIGHTS = Object.freeze({ Foundations: 1 / 3, Agents: 1 / 3, Outcomes: 1 / 3 });
     let MODEL = [];
     let COHORT_MEAN_SUBCAT = {};
     let currentMetroDetail = "Virginia Beach-Chesapeake-Norfolk, VA-NC";
@@ -1715,29 +1739,6 @@
 
     function getPhoto(name) {
       return NEUTRAL_PLACEHOLDER;
-    }
-
-    function onWeightChange() {
-      const f = Number(document.getElementById("wtFound")?.value || 33);
-      const a = Number(document.getElementById("wtAgents")?.value || 33);
-      const o = Number(document.getElementById("wtOutcomes")?.value || 34);
-      const sum = f + a + o || 1;
-      WEIGHTS = { Foundations: f / sum, Agents: a / sum, Outcomes: o / sum };
-      if (document.getElementById("wtFoundVal")) document.getElementById("wtFoundVal").textContent = `${Math.round((f / sum) * 100)}%`;
-      if (document.getElementById("wtAgentsVal")) document.getElementById("wtAgentsVal").textContent = `${Math.round((a / sum) * 100)}%`;
-      if (document.getElementById("wtOutcomesVal")) document.getElementById("wtOutcomesVal").textContent = `${Math.round((o / sum) * 100)}%`;
-      if (document.getElementById("weightSumLabel")) document.getElementById("weightSumLabel").textContent = `Total: ${sum}%`;
-      computeModel();
-      renderOverview();
-      renderHub();
-      renderMetroDirectory();
-    }
-
-    function resetWeights() {
-      if (document.getElementById("wtFound")) document.getElementById("wtFound").value = 33;
-      if (document.getElementById("wtAgents")) document.getElementById("wtAgents").value = 33;
-      if (document.getElementById("wtOutcomes")) document.getElementById("wtOutcomes").value = 34;
-      onWeightChange();
     }
 
     function renderOverview() {
@@ -2179,8 +2180,6 @@
 
     window.handleQuickRegionChange = handleQuickRegionChange;
     window.renderQuickCompare = renderQuickCompare;
-    window.onWeightChange = onWeightChange;
-    window.resetWeights = resetWeights;
     window.renderHub = renderHub;
     window.changeHubPage = changeHubPage;
     window.updateCompareFocus = updateCompareFocus;
@@ -2235,8 +2234,8 @@
       set("teaserUnit", mk ? "Market" : "Metro");
       set("teaserUnitPlural", mk ? "markets" : "metros");
       set("overviewNameHeader", mk ? "Marketplace market" : "Metropolitan area");
-      set("hubIntro", mk ? "Adjust pillar weights to recalculate the geometric-mean index, segment all 720 Marketplace markets by Census Region or population tier, and compare any market with the national and regional medians and its peers."
-        : "Adjust pillar weights to recalculate the geometric-mean index, segment all 387 U.S. MSAs by Census Region or population tier, and compare any metro with the national and regional medians and its peers.");
+      set("hubIntro", mk ? "Explore the geometric-mean index, segment all 720 Marketplace markets by Census Region or population tier, and compare any market with the national and regional medians and its peers."
+        : "Explore the geometric-mean index, segment all 387 U.S. MSAs by Census Region or population tier, and compare any metro with the national and regional medians and its peers.");
       set("hubAllRegions", mk ? "All regions (720)" : "All regions (387)");
       set("hubSearchLabel", mk ? "Search market" : "Search metro");
       const hs = document.getElementById("hubSearch"); if (hs) hs.placeholder = mk ? "e.g. Bozeman, Richmond" : "e.g. Raleigh, Austin";
@@ -2757,6 +2756,7 @@
       html.pdf-gate-locked body:has(#page-detail:not(.hidden)) #pdfPrintNudge { display: block !important; margin: 48pt 0 0; padding: 28pt 28pt 24pt; border: 1pt solid #D5DCEA; border-top: 4pt solid #0163FD; }
       html.pdf-gate-locked body:has(#page-detail:not(.hidden)) main > section:not(#page-detail) { display: none !important; }
       .pdf-print-nudge-brand { font-size: 10pt; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; font-weight: 600; margin: 0 0 10pt; }
+      .pdf-print-nudge-title { margin-bottom: 6pt !important; }
       .pdf-print-nudge-title { font-family: "Playfair Display", Georgia, serif; font-size: 24pt; color: #00072E; margin: 0 0 12pt; }
       .pdf-print-nudge-text { font-size: 12pt; line-height: 1.5; color: #1B1B1B; margin: 0 0 18pt; }
       .pdf-print-nudge-site { font-size: 10pt; color: #5E5E5E; margin: 0; }
@@ -2769,8 +2769,11 @@
     .pdf-gate-dialog { position: relative; width: 100%; max-width: 460px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; background: #FFFFFF; color: #1B1B1B; border-top: 4px solid #0163FD; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 7, 46, 0.30); padding: 28px 28px 24px; font-family: "Open Sans", -apple-system, BlinkMacSystemFont, sans-serif; margin: auto; }
     .pdf-gate-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: #5E5E5E; font-size: 26px; line-height: 1; cursor: pointer; }
     .pdf-gate-close:hover { background: #F2F6FF; color: #00072E; }
-    .pdf-gate-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: 0 40px 6px 0; }
+    .pdf-gate-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: 0 0 8px 0; }
     .pdf-gate-title { font-family: "Playfair Display", Georgia, serif; font-size: 26px; line-height: 1.2; font-weight: 700; color: #00072E; margin: 0 40px 8px 0; }
+    .pdf-gate-title { margin-bottom: 4px; }
+    .csv-request-btn { min-height: 44px; border-radius: 8px; }
+    .csv-request-btn:focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
     .pdf-gate-intro { font-size: 15px; line-height: 1.5; color: #5E5E5E; margin: 0 0 18px; }
     .pdf-gate-intro strong { color: #00072E; font-weight: 600; }
     .pdf-gate-field { margin-bottom: 14px; }
@@ -2852,8 +2855,8 @@
       overlay.innerHTML = `
         <div class="pdf-gate-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfGateTitle" aria-describedby="pdfGateIntro" tabindex="-1">
           <button type="button" class="pdf-gate-close" id="pdfGateClose" aria-label="Close">&times;</button>
-          <p class="pdf-gate-eyebrow">Accel Analysis</p>
           <h2 class="pdf-gate-title" id="pdfGateTitle">Get Your PDF</h2>
+          <p class="pdf-gate-eyebrow">Accel Analysis</p>
           <p class="pdf-gate-intro" id="pdfGateIntro">Enter your details to continue to <strong id="pdfGateItem"></strong>.</p>
           <form id="pdfGateForm" novalidate>
             <div class="pdf-gate-field">
@@ -2916,9 +2919,10 @@
       pending = action;
       lastTrigger = trigger || document.activeElement;
       const isPrint = action.kind === "print";
-      els.title.textContent = "Get Your PDF";
+      const isCsv = action.kind === "csv";
+      els.title.textContent = isCsv ? "Get the Data (CSV)" : "Get Your PDF";
       els.item.textContent = action.item;
-      els.submit.textContent = (isPrint || action.kind === "pdf" || action.kind === "download") ? "Continue to Download" : "Continue to PDF";
+      els.submit.textContent = isCsv ? "Continue to Download" : (isPrint || action.kind === "pdf" || action.kind === "download") ? "Continue to Download" : "Continue to PDF";
       form.reset();
       clearErrors();
       overlay.hidden = false;
@@ -3021,6 +3025,7 @@
 
     // ---------- actions ----------
     function runAction(action) {
+      if (action.kind === "csv") { if (typeof window.accelExportCsvNow === "function") window.accelExportCsvNow(); return; }
       if (action.kind === "print" || action.kind === "pdf") { downloadProfilePdf(); return; }
       if (action.kind === "download") {
         const a = document.createElement("a");
@@ -3087,11 +3092,26 @@
     // Documents: thumbnail, "Open PDF" and "Download" (anchors). Profiles: "Download PDF" (button).
     function gatedTarget(t) {
       if (!t || !t.closest) return null;
+      const c = t.closest("#csvRequestBtn");
+      if (c) return c;
       const a = t.closest("a[data-pdf-gate]");
       if (a) return a;
       return t.closest("#printProfileBtn");
     }
+    function csvItem() {
+      let market = false;
+      try { market = typeof isMarketView === "function" && isMarketView(); } catch (e) {}
+      const val = id => { const el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
+      const reg = val("hubRegionFilter") || "All";
+      const tier = val("hubTierFilter") || "All";
+      const q = val("hubSearch");
+      const parts = ["region: " + (reg === "All" ? "all" : reg), "tier: " + (tier === "All" ? "all" : tier)];
+      if (q) parts.push('search: "' + q.slice(0, 80) + '"');
+      return "CSV export (filtered rankings, " + (market ? "720 Marketplace markets" : "387 metros") + "; " + parts.join(", ") + ")";
+    }
+
     function actionFor(el) {
+      if (el.id === "csvRequestBtn") return { kind: "csv", item: csvItem() };
       if (el.id === "printProfileBtn") return { kind: "pdf", item: profileItem() };
       return {
         kind: el.dataset.pdfGate === "download" ? "download" : "open",
@@ -3106,6 +3126,7 @@
       if (!el) return;
       if (isUnlocked()) {
         if (el.id === "printProfileBtn") return; // wrapper below generates the PDF
+        if (el.id === "csvRequestBtn") return; // inline onclick runs exportCsv()
         return; // anchors work normally once unlocked
       }
       // Locked: plain left-click and keyboard activation (click with detail 0) open the form.
@@ -3143,12 +3164,107 @@
       if (el && !isUnlocked()) e.preventDefault();
     }, true);
 
+    // Explorer: "Request filtered CSV" builds the CSV in the browser, only after the form is submitted
+    const originalExportCsv = window.exportCsv;
+    window.accelExportCsvNow = originalExportCsv;
+    window.exportCsv = function () {
+      if (isUnlocked()) { if (typeof originalExportCsv === "function") originalExportCsv(); return; }
+      openModal({ kind: "csv", item: csvItem() }, document.getElementById("csvRequestBtn"));
+    };
+    function syncCsvButton() {
+      const b = document.getElementById("csvRequestBtn");
+      if (!b) return;
+      const un = isUnlocked();
+      b.textContent = un ? "Download filtered CSV" : "Request filtered CSV";
+      if (un) b.removeAttribute("aria-haspopup"); else b.setAttribute("aria-haspopup", "dialog");
+    }
+    syncCsvButton();
+    window.addEventListener("storage", syncCsvButton);
+    document.addEventListener("submit", () => setTimeout(syncCsvButton, SEND_TIMEOUT_MS + 50), true);
+    // The form closes after sending; refresh the label when the unlock state changes
+    new MutationObserver(syncCsvButton).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
     // Profiles: "Download PDF" generates the PDF in the browser (no print dialog)
     const originalPrint = window.printCurrentProfile;
     window.printCurrentProfile = function () {
       if (isUnlocked()) { downloadProfilePdf(); return; }
       openModal({ kind: "pdf", item: profileItem() }, document.getElementById("printProfileBtn"));
     };
+  })();
+  </script>
+  <script>
+  // ===== Overview hero carousel: auto-rotate every 6 s with a crossfade; arrows, dots, keyboard, swipe =====
+  (function () {
+    const CREDITS = [
+      { place: "Calgary, Alberta", a: "Quintin Soloviev", l: "CC BY 4.0", lu: "https://creativecommons.org/licenses/by/4.0", p: "https://commons.wikimedia.org/wiki/File:Downtown_Calgary_skyline.jpg" },
+      { place: "Minneapolis, Minnesota", a: "Bspor.88", l: "CC0", lu: "https://creativecommons.org/publicdomain/zero/1.0/", p: "https://commons.wikimedia.org/wiki/File:Minneapolis_skyline_from_Loring_Park_neighborhood_aerial,_October_2024.jpg" },
+      { place: "Charlotte, North Carolina", a: "Precisionviews", l: "CC BY-SA 4.0", lu: "https://creativecommons.org/licenses/by-sa/4.0", p: "https://commons.wikimedia.org/wiki/File:Uptown_Charlotte_2018_taking_by_DJI_Phantom_4_pro.jpg" },
+      { place: "Chicago, Illinois", a: "Sea Cow", l: "CC BY-SA 4.0", lu: "https://creativecommons.org/licenses/by-sa/4.0", p: "https://commons.wikimedia.org/wiki/File:Chicago_Skyline_2022_1.jpg" }
+    ];
+    const INTERVAL = 6000;
+    function init() {
+      const root = document.getElementById("heroCarousel");
+      const credit = document.getElementById("heroCarouselCredit");
+      if (!root || !credit) return;
+      const slides = Array.from(root.querySelectorAll(".hero-carousel-slide"));
+      const dots = Array.from(root.querySelectorAll(".hero-carousel-dot"));
+      const n = slides.length;
+      const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+      let cur = 0, timer = null, hovering = false, focused = false;
+      function go(i) {
+        cur = (i + n) % n;
+        slides.forEach((s, k) => { s.classList.toggle("is-active", k === cur); s.setAttribute("aria-hidden", k === cur ? "false" : "true"); });
+        dots.forEach((d, k) => d.setAttribute("aria-current", k === cur ? "true" : "false"));
+        const c = CREDITS[cur];
+        credit.innerHTML = '<span class="area-photo-count">' + (cur + 1) + ' / ' + n + '</span> ' + c.place + ' &middot; Photo: ' + c.a +
+          ' &middot; <a href="' + c.lu + '" target="_blank" rel="noopener license">' + c.l + '</a>' +
+          ' &middot; <a href="' + c.p + '" target="_blank" rel="noopener">Wikimedia Commons</a>';
+        const nextImg = slides[(cur + 1) % n].querySelector("img");
+        if (nextImg && nextImg.loading === "lazy") nextImg.loading = "eager";
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function play() {
+        stop();
+        if ((mq && mq.matches) || hovering || focused) return;
+        timer = setInterval(() => {
+          const ov = document.getElementById("page-overview");
+          if (document.hidden || (ov && ov.classList.contains("hidden"))) return;
+          go(cur + 1);
+        }, INTERVAL);
+      }
+      function manual(i) { go(i); play(); }
+      root.querySelector(".prev").addEventListener("click", () => manual(cur - 1));
+      root.querySelector(".next").addEventListener("click", () => manual(cur + 1));
+      dots.forEach((d, k) => d.addEventListener("click", () => manual(k)));
+      root.addEventListener("keydown", e => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "ArrowLeft") { e.preventDefault(); manual(cur - 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); manual(cur + 1); }
+        else if (e.key === "Home") { e.preventDefault(); manual(0); }
+        else if (e.key === "End") { e.preventDefault(); manual(n - 1); }
+      });
+      root.addEventListener("mouseenter", () => { hovering = true; stop(); });
+      root.addEventListener("mouseleave", () => { hovering = false; play(); });
+      root.addEventListener("focusin", () => { focused = true; stop(); });
+      root.addEventListener("focusout", e => { if (!root.contains(e.relatedTarget) && e.relatedTarget !== credit && !(credit.contains(e.relatedTarget))) { focused = false; play(); } });
+      credit.addEventListener("focusin", () => { focused = true; stop(); });
+      credit.addEventListener("focusout", e => { if (!credit.contains(e.relatedTarget) && !root.contains(e.relatedTarget)) { focused = false; play(); } });
+      let sx = null, sy = null, swiped = false;
+      root.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; swiped = false; if (e.pointerType !== "mouse") stop(); }, { passive: true });
+      root.addEventListener("pointerup", e => {
+        if (sx === null) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) { swiped = true; manual(cur + (dx < 0 ? 1 : -1)); }
+        else if (e.pointerType !== "mouse") play();
+      }, { passive: true });
+      root.addEventListener("pointercancel", () => { sx = null; play(); }, { passive: true });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) play(); });
+      if (mq && mq.addEventListener) mq.addEventListener("change", play);
+      play();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
   })();
   </script>
 </body></html>
