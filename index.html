@@ -2827,6 +2827,27 @@
     }
     @media print { .pdf-gate-overlay { display: none !important; } }
   </style>
+  <!-- ==================== Accel Marketplace message shown before each gated download ==================== -->
+  <style>
+    .pdf-gate-market { text-align: center; padding-top: 6px; }
+    .pdf-gate-market[hidden] { display: none !important; }
+    .pdf-gate-market-logo { display: block; width: 76px; height: auto; margin: 0 auto 14px; }
+    .pdf-gate-market-title { font-family: "Playfair Display", Georgia, serif; font-size: 26px; line-height: 1.2; font-weight: 700; color: #00072E; margin: 0 0 6px; }
+    .pdf-gate-market .pdf-gate-eyebrow { margin: 0 0 10px; }
+    .pdf-gate-market-text { font-size: 15px; line-height: 1.5; color: #5E5E5E; margin: 0 0 20px; }
+    .pdf-gate-market-visit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 10px 20px; border-radius: 8px; border: 1px solid #0163FD; background: #0163FD; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; box-sizing: border-box; }
+    .pdf-gate-market-visit:hover { background: #2F5597; border-color: #2F5597; color: #FFFFFF; }
+    .pdf-gate-market-continue { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 8px; background: transparent; color: #0163FD; font-family: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .pdf-gate-market-continue:hover { background: #F2F6FF; color: #2F5597; }
+    .pdf-gate-market-status { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #5E5E5E; }
+    @media (max-width: 639px) {
+      .pdf-gate-market-title { font-size: 24px; }
+      .pdf-gate-market-text { font-size: 16px; }
+      .pdf-gate-market-visit { font-size: 17px; }
+      .pdf-gate-market-continue { font-size: 16px; }
+      .pdf-gate-market-status { font-size: 14px; }
+    }
+  </style>
   <script>
   (function () {
     "use strict";
@@ -2905,6 +2926,15 @@
             </div>
             <p class="pdf-gate-privacy">We'll use your details to follow up with you about this study.</p>
           </form>
+          <div class="pdf-gate-market" id="pdfGateMarket" hidden>
+            <img class="pdf-gate-market-logo" src="assets/accel-marketplace-a.png" alt="" width="240" height="221">
+            <h2 class="pdf-gate-market-title" id="pdfGateMarketTitle" tabindex="-1">Check out Accel Marketplace</h2>
+            <p class="pdf-gate-eyebrow">Connecting Local Businesses and Buyers</p>
+            <p class="pdf-gate-market-text" id="pdfGateMarketText">While you are here, take a look at Accel Marketplace.</p>
+            <a class="pdf-gate-market-visit" id="pdfGateMarketVisit" href="https://accel-procurement.web.app/" target="_blank" rel="noopener noreferrer">Visit Accel Marketplace <span aria-hidden="true">&rarr;</span><span class="pdf-gate-hp"> (opens in a new tab)</span></a>
+            <button type="button" class="pdf-gate-market-continue" id="pdfGateMarketContinue">Continue to download</button>
+            <p class="pdf-gate-market-status" id="pdfGateMarketStatus" role="status" aria-live="polite"></p>
+          </div>
         </div>`;
       document.body.appendChild(overlay);
       dialog = overlay.querySelector(".pdf-gate-dialog");
@@ -2918,11 +2948,17 @@
         nameErr: overlay.querySelector("#pdfGateNameError"),
         emailErr: overlay.querySelector("#pdfGateEmailError"),
         submit: overlay.querySelector("#pdfGateSubmit"),
-        title: overlay.querySelector("#pdfGateTitle")
+        title: overlay.querySelector("#pdfGateTitle"),
+        market: overlay.querySelector("#pdfGateMarket"),
+        marketTitle: overlay.querySelector("#pdfGateMarketTitle"),
+        marketStatus: overlay.querySelector("#pdfGateMarketStatus"),
+        marketContinue: overlay.querySelector("#pdfGateMarketContinue")
       };
-      overlay.querySelector("#pdfGateClose").addEventListener("click", () => closeModal());
+      overlay.querySelector("#pdfGateClose").addEventListener("click", () => dismiss());
       overlay.querySelector("#pdfGateCancel").addEventListener("click", () => closeModal());
-      overlay.addEventListener("mousedown", e => { if (e.target === overlay) closeModal(); });
+      overlay.addEventListener("mousedown", e => { if (e.target === overlay) dismiss(); });
+      els.marketContinue.addEventListener("click", () => completeMarketStep());
+      // The Marketplace link opens in a new tab and never cancels the pending download.
       form.addEventListener("submit", onSubmit);
       [els.name, els.email].forEach(inp => inp.addEventListener("input", () => { if (inp.getAttribute("aria-invalid") === "true") validate(); }));
       overlay.addEventListener("keydown", onKeydown);
@@ -2947,6 +2983,7 @@
       els.submit.textContent = isCsv ? "Continue to Download" : (isPrint || action.kind === "pdf" || action.kind === "download") ? "Continue to Download" : "Continue to PDF";
       form.reset();
       clearErrors();
+      showFormView();
       overlay.hidden = false;
       document.documentElement.style.overflow = "hidden";
       setBackgroundInert(true);
@@ -2965,7 +3002,7 @@
     }
 
     function onKeydown(e) {
-      if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+      if (e.key === "Escape") { e.preventDefault(); dismiss(); return; }
       if (e.key !== "Tab") return;
       const focusables = Array.from(dialog.querySelectorAll('button, input, [href], [tabindex]:not([tabindex="-1"])'))
         .filter(el => !el.disabled && el.tabIndex !== -1 && el.offsetParent !== null);
@@ -3041,8 +3078,60 @@
     }
 
     function finish(action) {
+      // After a successful submit, show the Accel Marketplace message briefly, then download.
+      showMarketStep(action);
+    }
+
+    // ---------- Accel Marketplace message before the download ----------
+    const MARKET_STEP_MS = 3000;
+    let marketAction = null;   // action waiting behind the Marketplace message
+    let marketTimer = null;
+
+    function formParts() {
+      return [els.title, dialog.querySelector(".pdf-gate-eyebrow"), overlay.querySelector("#pdfGateIntro"), form];
+    }
+    function showFormView() {
+      if (!overlay) return;
+      formParts().forEach(el => { el.hidden = false; });
+      els.market.hidden = true;
+      dialog.setAttribute("aria-labelledby", "pdfGateTitle");
+      dialog.setAttribute("aria-describedby", "pdfGateIntro");
+    }
+    function showMarketStep(action, trigger) {
+      buildModal();
+      if (trigger !== undefined) lastTrigger = trigger || document.activeElement;
+      pending = null;
+      marketAction = action;
+      formParts().forEach(el => { el.hidden = true; });
+      els.market.hidden = false;
+      const isOpen = action.kind === "open";
+      els.marketContinue.textContent = isOpen ? "Continue to PDF" : "Continue to download";
+      els.marketStatus.textContent = isOpen ? "Your PDF will open in a moment." : "Your download will start in a moment.";
+      dialog.setAttribute("aria-labelledby", "pdfGateMarketTitle");
+      dialog.setAttribute("aria-describedby", "pdfGateMarketText");
+      if (overlay.hidden) {
+        overlay.hidden = false;
+        document.documentElement.style.overflow = "hidden";
+        setBackgroundInert(true);
+      }
+      setTimeout(() => { try { els.marketTitle.focus({ preventScroll: true }); } catch (e) { els.marketTitle.focus(); } }, 0);
+      if (action.kind === "pdf" || action.kind === "print") loadProfilePdfLibs().catch(() => {});
+      clearTimeout(marketTimer);
+      marketTimer = setTimeout(() => completeMarketStep(), MARKET_STEP_MS);
+    }
+    function completeMarketStep() {
+      if (!marketAction) return;
+      const action = marketAction;
+      marketAction = null;
+      clearTimeout(marketTimer); marketTimer = null;
       closeModal({ keepFocus: false });
+      showFormView();
       runAction(action);
+    }
+    // Closing the dialog: on the form it cancels; on the Marketplace message the download still proceeds.
+    function dismiss() {
+      if (marketAction) { completeMarketStep(); return; }
+      closeModal();
     }
 
     // ---------- actions ----------
@@ -3147,9 +3236,12 @@
       const el = gatedTarget(e.target);
       if (!el) return;
       if (isUnlocked()) {
-        if (el.id === "printProfileBtn") return; // wrapper below generates the PDF
-        if (el.id === "csvRequestBtn") return; // inline onclick runs exportCsv()
-        return; // anchors work normally once unlocked
+        if (el.id === "printProfileBtn" || el.id === "csvRequestBtn") return; // wrappers below show the Marketplace message
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // modified clicks keep browser behavior
+        e.preventDefault();
+        e.stopPropagation();
+        showMarketStep(actionFor(el), el);
+        return;
       }
       // Locked: plain left-click and keyboard activation (click with detail 0) open the form.
       // Ctrl/Cmd/Shift/Alt-click would open a new tab/window or download directly, so block those too.
@@ -3190,7 +3282,7 @@
     const originalExportCsv = window.exportCsv;
     window.accelExportCsvNow = originalExportCsv;
     window.exportCsv = function () {
-      if (isUnlocked()) { if (typeof originalExportCsv === "function") originalExportCsv(); return; }
+      if (isUnlocked()) { showMarketStep({ kind: "csv", item: csvItem() }, document.getElementById("csvRequestBtn")); return; }
       openModal({ kind: "csv", item: csvItem() }, document.getElementById("csvRequestBtn"));
     };
     function syncCsvButton() {
@@ -3209,7 +3301,7 @@
     // Profiles: "Download PDF" generates the PDF in the browser (no print dialog)
     const originalPrint = window.printCurrentProfile;
     window.printCurrentProfile = function () {
-      if (isUnlocked()) { downloadProfilePdf(); return; }
+      if (isUnlocked()) { showMarketStep({ kind: "pdf", item: profileItem() }, document.getElementById("printProfileBtn")); return; }
       openModal({ kind: "pdf", item: profileItem() }, document.getElementById("printProfileBtn"));
     };
   })();
