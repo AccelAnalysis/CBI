@@ -118,8 +118,9 @@
               <option value="All">All regions</option>${REGIONS.map(r => `<option value="${r}">${r}</option>`).join("")}
             </select></div>
           <div class="cbimap-ctl cbimap-find"><label class="cbimap-ctl-label" for="cbiMapFind">Find</label>
-            <input id="cbiMapFind" class="cbimap-select" list="cbiMapFindList" placeholder="Type a name" autocomplete="off">
-            <datalist id="cbiMapFindList"></datalist></div>
+            <div class="cbimap-find-box"><input id="cbiMapFind" class="cbimap-select" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cbiMapFindResults" placeholder="Name, city or state" autocomplete="off" spellcheck="false">
+            <ul id="cbiMapFindResults" class="cbimap-find-results" role="listbox" aria-label="Matching places" hidden></ul></div>
+            <p id="cbiMapFindMsg" class="cbimap-find-msg" role="status" aria-live="polite" hidden></p></div>
         </div>
         <div class="cbimap-stage" id="cbiMapStage">
           <div class="cbimap-canvas-wrap" id="cbiMap2d"></div>
@@ -272,6 +273,77 @@
     .cbimap-card { padding: 12px 14px; }
     .cbimap-card dl { gap: 2px 16px; }
   }
+
+  /* ---- redesigned selected-area tile: peer comparison as the visual focus ---- */
+  .cbimap-tile-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 24px; padding-bottom: 14px; border-bottom: 1px solid #EEF1F6; }
+  .cbimap-tile-id { min-width: 0; flex: 1 1 260px; }
+  .cbimap-card .cbimap-tile-id h3 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 6px; }
+  .cbimap-tile-meta { margin: 0; font-size: 0.875rem; color: #5E5E5E; display: flex; flex-wrap: wrap; gap: 2px 0; }
+  .cbimap-tile-meta span { white-space: nowrap; }
+  .cbimap-tile-meta span + span::before { content: "·"; margin: 0 8px; color: #9AA4B5; }
+  .cbimap-tile-meta strong { color: #00072E; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cbimap-tile-score { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+  .cbimap-tile-score .v { font-family: 'Playfair Display', Georgia, serif; font-size: 2.125rem; line-height: 1; font-weight: 700; color: #00072E; font-variant-numeric: tabular-nums; }
+  .cbimap-tile-score .l { font-size: 0.75rem; font-weight: 600; color: #5E5E5E; margin-top: 4px; }
+  .cbimap-card .cbimap-tile-link { display: inline-flex; align-items: center; min-height: 32px; margin-top: 6px; font-size: 0.875rem; }
+  .cbimap-tile-peers { padding-top: 14px; }
+  .cbimap-tile-peers-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+  .cbimap-tile-peers-head h4 { margin: 0; font-size: 1rem; font-weight: 700; color: #00072E; display: flex; align-items: center; gap: 8px; }
+  .cbimap-tile-peers-head h4::before { content: ""; width: 22px; height: 0; border-top: 3px dashed #E8A317; display: inline-block; }
+  .cbimap-tile-take { margin: 0; font-size: 0.875rem; color: #1B1B1B; }
+  .cbimap-tile-take strong { color: #00072E; }
+  .cbimap-tile-grid { display: grid; grid-template-columns: 1fr; gap: 20px 36px; }
+  @media (min-width: 900px) { .cbimap-tile-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+  .cbimap-chart-title { margin: 0 0 8px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #2F5597; }
+  .cbimap-cb { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .cbimap-cb li { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 42px 48px; align-items: center; gap: 10px; min-height: 36px; }
+  .cbimap-cb .nm { font-size: 0.8125rem; color: #1B1B1B; line-height: 1.25; overflow-wrap: anywhere; }
+  .cbimap-cb .nm button { background: none; border: 0; padding: 0; font: inherit; color: #2F5597; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; min-height: 32px; }
+  .cbimap-cb .nm button:focus-visible { outline: 2px solid #0163FD; outline-offset: 2px; border-radius: 4px; }
+  .cbimap-cb li.is-self .nm { font-weight: 700; color: #00072E; }
+  .cbimap-cb .tr { position: relative; display: block; height: 14px; border-radius: 4px; background: #F2F4F8; overflow: hidden; }
+  .cbimap-cb .fl { display: block; height: 100%; border-radius: 4px; background: #B9C6DC; }
+  .cbimap-cb li.is-self .fl { background: #0163FD; }
+  .cbimap-cb .dl { font-size: 0.75rem; font-weight: 600; color: #5E5E5E; text-align: right; font-variant-numeric: tabular-nums; }
+  .cbimap-cb .vl { font-size: 0.875rem; font-weight: 700; color: #00072E; text-align: right; font-variant-numeric: tabular-nums; }
+  .cbimap-pg { display: grid; gap: 12px; }
+  .cbimap-pg-legend { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.75rem; color: #1B1B1B; }
+  .cbimap-pg-legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .cbimap-pg-legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .cbimap-pg-row { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); gap: 10px; align-items: center; }
+  .cbimap-pg-name { font-size: 0.8125rem; font-weight: 600; color: #1B1B1B; line-height: 1.25; }
+  .cbimap-pg-bars { display: grid; gap: 3px; }
+  .cbimap-pg-bar { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; align-items: center; }
+  .cbimap-pg-bar .tr { display: block; height: 8px; border-radius: 3px; background: #F2F4F8; overflow: hidden; }
+  .cbimap-pg-bar .fl { display: block; height: 100%; border-radius: 3px; }
+  .cbimap-pg-bar .vl { font-size: 0.75rem; font-weight: 600; color: #1B1B1B; text-align: right; font-variant-numeric: tabular-nums; }
+  .cbimap-pg-bar.is-self .vl { font-weight: 700; color: #00072E; }
+  .cbimap-tile-gaps { margin: 16px 0 0; padding: 10px 12px; background: #F7F9FC; border-radius: 8px; font-size: 0.875rem; line-height: 1.5; color: #1B1B1B; }
+  .cbimap-tile-gaps strong { color: #00072E; }
+  @media (max-width: 640px) {
+    .cbimap-card .cbimap-tile-id h3 { font-size: 1.1875rem; }
+    .cbimap-tile-score .v { font-size: 1.75rem; }
+    .cbimap-cb li { grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 38px 44px; gap: 8px; }
+    .cbimap-tile-head { flex-wrap: nowrap; }
+    .cbimap-tile-score { flex: 0 0 auto; }
+    .cbimap-pg-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+
+  /* Find: live suggestions, keyboard selection, and a message when nothing matches */
+  .cbimap-find-box { position: relative; }
+  .cbimap-find-box input { width: 190px; }
+  .cbimap-find-results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 280px; max-width: min(420px, 90vw); max-height: 320px; overflow-y: auto;
+    margin: 0; padding: 4px; list-style: none; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,7,46,0.14); }
+  .cbimap-find-results[hidden] { display: none; }
+  .cbimap-find-results li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 9px 10px; min-height: 40px; border-radius: 7px; font-size: 0.8125rem; color: #1B1B1B; cursor: pointer; }
+  .cbimap-find-results li .st { color: #5E5E5E; font-size: 0.75rem; white-space: nowrap; }
+  .cbimap-find-results li.is-active, .cbimap-find-results li:hover { background: #F2F6FF; }
+  .cbimap-find-results li.is-state { font-weight: 600; color: #00072E; }
+  .cbimap-find-msg { margin: 4px 0 0; font-size: 0.75rem; color: #5E5E5E; max-width: 260px; line-height: 1.4; }
+  .cbimap-find-msg[hidden] { display: none; }
+  .cbimap-find-msg.is-none { color: #B42318; }
+  #cbiMap2d path.cbimap-area.is-found { stroke: #0163FD; stroke-width: 1.8; }
+  @media (max-width: 640px) { .cbimap-find-box, .cbimap-find-box input { width: 100%; } .cbimap-find-results { min-width: 0; width: 100%; } }
   .cbiloc { display: grid; grid-template-columns: 1fr; gap: 16px; }
   @media (min-width: 820px) { .cbiloc { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; } }
   .cbiloc svg { display: block; width: 100%; height: auto; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 10px; }
@@ -296,6 +368,41 @@
     if (why && why.parentElement) why.parentElement.insertBefore(node, why.nextElementSibling);
     else document.getElementById("page-overview").appendChild(node);
   }
+
+  // The national map has one home on the overview (after "Why the Regional CBI Matters") and one on the
+  // Explore Map & Rankings page (#hubMapSlot). The single map section moves between them with the page,
+  // so its controls, selection and ids are never duplicated.
+  let mapHome = null;
+  function placeMapSection() {
+    const sec = document.getElementById("cbiMapSection");
+    const hub = document.getElementById("page-hub");
+    const slot = document.getElementById("hubMapSlot");
+    if (!sec) return;
+    if (!mapHome) mapHome = { parent: sec.parentElement, next: sec.nextElementSibling };
+    const onHub = !!(hub && slot && !hub.classList.contains("hidden"));
+    if (onHub) {
+      if (sec.parentElement !== slot) slot.appendChild(sec);
+      sec.classList.add("in-hub");
+    } else if (mapHome.parent && sec.parentElement !== mapHome.parent) {
+      if (mapHome.next && mapHome.next.parentElement === mapHome.parent) mapHome.parent.insertBefore(sec, mapHome.next);
+      else mapHome.parent.appendChild(sec);
+      sec.classList.remove("in-hub");
+    } else sec.classList.remove("in-hub");
+    if (onHub && !S.built) startMap();
+    if (S.built && sec.offsetParent !== null) {
+      try { if (S.mode === "3d") draw3d(); else placeLegend(); } catch (e) { console.error("map place", e); }
+    }
+  }
+  function hookNavigation() {
+    if (typeof window.navigateTo !== "function" || window.navigateTo.__mapsPlace) return;
+    const prev = window.navigateTo;
+    const w = function () { const r = prev.apply(this, arguments); try { placeMapSection(); } catch (e) { console.error("map place", e); } return r; };
+    w.__mapsPlace = true;
+    Object.keys(prev).forEach(k => { w[k] = prev[k]; });
+    window.navigateTo = w;
+    try { navigateTo = w; } catch (e) {}
+  }
+  let startMap = () => {};
 
   // ---------- data helpers ----------
   function geoSet() { return S.geo[viewKey()]; }
@@ -944,39 +1051,69 @@
     }
     const n = scoredCount(S.rows);
     if (r.cbi === null) { card.innerHTML = bandNoteHtml() + `<h3>${esc(r.name)}</h3><p class="cbimap-card-empty">Not scored.</p>`; return; }
-    const peers = peersHtml(r);
-    const desk = bandNoteHtml() + `<div class="cbimap-cmp cbimap-desk-only"><div class="cbimap-cmp-main"><h3>${esc(r.name)}</h3>
-      <dl>
-        <div><dt>Composite CBI</dt><dd>${fmt(r.cbi)}</dd></div>
-        <div><dt>National rank</dt><dd>#${r.rank} <span style="font-weight:400;color:#5E5E5E">of ${n}</span></dd></div>
-        <div><dt>${esc(r.region)} rank</dt><dd>#${r.rr}</dd></div>
-        <div><dt>Foundations</dt><dd>${fmt(r.f)}</dd></div>
-        <div><dt>Agents</dt><dd>${fmt(r.a)}</dd></div>
-        <div><dt>Outcomes</dt><dd>${fmt(r.o)}</dd></div>
-      </dl>
-      <a href="${esc(profileHref(r))}" data-open="${esc(r.id)}">Open the ${noun()} profile &rarr;</a>` + insightHtml(r, n) +
-      `</div><div class="cbimap-cmp-side">` + peers + `</div></div>`;
-    const np = peersOf(r.id).length;
-    const mob = `<div class="cbimap-m-only cbimap-m-card"><h3>${esc(r.name)}</h3>
-      <dl>
-        <div><dt>Composite CBI</dt><dd>${fmt(r.cbi)}</dd></div>
-        <div><dt>National rank</dt><dd>#${r.rank} <span style="font-weight:400;color:#5E5E5E">of ${n}</span></dd></div>
-        <div><dt>${esc(r.region)} rank</dt><dd>#${r.rr}</dd></div>
-      </dl>
-      <a class="cbimap-m-profile" href="${esc(profileHref(r))}" data-open="${esc(r.id)}">Open the ${noun()} profile &rarr;</a>
-      ${np ? `<details class="cbimap-peers-fold"${S.peersOpen ? " open" : ""}><summary>Peers (${np})</summary>${peers}</details>` : ""}</div>`;
-    card.innerHTML = desk + mob;
+    const desk = bandNoteHtml() + tileHtml(r, n);
+    card.innerHTML = desk;
     card.querySelectorAll("a[data-open]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); openProfile(r.id); }));
     const fold = card.querySelector("details.cbimap-peers-fold");
     if (fold) fold.addEventListener("toggle", () => { S.peersOpen = fold.open; });
     bindSelectButtons(card);
   }
+
+  // Selected-area tile: key facts in a compact header, then the peer comparison drawn as charts.
+  // Peers come from peersOf(), whichever peer rule is in place.
+  const PEER_COLORS = ["#8FA3C4", "#C3CEDF", "#5E7599"];
+  const isNumV = v => v !== null && v !== undefined && Number.isFinite(v);
+  const barPct = v => isNumV(v) ? Math.max(0, Math.min(100, v)).toFixed(1) : "0";
+  const shortSub = s => String(s).replace(/^\d[A-Z]\.\s*/, "").replace("Infrastr.", "Infrastructure").replace("Productiv.", "Productivity").replace("Entrepr.", "Entrepreneurship").replace("Innov.", "Innovation");
+  const deltaTxt = d => Math.abs(d) < 0.05 ? "tie" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1);
+  const srOnly = "position:absolute;left:-10000px";
+  function tileHtml(r, n) {
+    const peers = peersOf(r.id);
+    const regN = [...S.rows.values()].filter(x => x.cbi !== null && x.region === r.region).length;
+    const meta = [`<span>National rank <strong>#${r.rank}</strong> of ${n}</span>`];
+    if (r.rr !== null && r.rr !== undefined) meta.push(`<span>${esc(r.region)} rank <strong>#${r.rr}</strong>${r.region !== "Territory" ? " of " + regN : ""}</span>`);
+    const head = `<div class="cbimap-tile-head"><div class="cbimap-tile-id"><h3>${esc(r.name)}</h3><p class="cbimap-tile-meta">${meta.join("")}</p>
+      <a class="cbimap-tile-link" href="${esc(profileHref(r))}" data-open="${esc(r.id)}">Open the ${noun()} profile &rarr;</a></div>
+      <div class="cbimap-tile-score"><span class="v">${fmt(r.cbi)}</span><span class="l">Composite CBI</span></div></div>`;
+    if (!peers.length) return `<div class="cbimap-tile">${head}</div>`;
+    const ahead = peers.filter(p => r.cbi > p.m.cbi).length, behind = peers.filter(p => r.cbi < p.m.cbi).length;
+    let take;
+    if (behind === 0 && ahead > 0) take = `Scores above all ${peers.length} peers`;
+    else if (ahead === 0 && behind > 0) take = `Scores below all ${peers.length} peers`;
+    else if (ahead === 0 && behind === 0) take = `Ties all ${peers.length} peers`;
+    else take = `Scores above ${ahead} of ${peers.length} peers`;
+    const comp = [{ m: r, self: true }].concat(peers.map(p => ({ m: p.m, self: false }))).sort((a, b) => b.m.cbi - a.m.cbi || a.m.name.localeCompare(b.m.name));
+    const compHtml = `<div><p class="cbimap-chart-title">Composite CBI</p><ul class="cbimap-cb" aria-label="Composite CBI of ${esc(r.name)} and its peers">` + comp.map(x =>
+      `<li class="${x.self ? "is-self" : ""}"><span class="nm">${x.self ? esc(x.m.name) : `<button type="button" data-peer="${esc(x.m.id)}">${esc(x.m.name)}</button>`}</span><span class="tr" aria-hidden="true"><span class="fl" style="width:${barPct(x.m.cbi)}%"></span></span><span class="vl">${fmt(x.m.cbi)}</span><span class="dl">${x.self ? "" : deltaTxt(x.m.cbi - r.cbi)}</span></li>`).join("") + `</ul></div>`;
+    const series = [{ m: r, self: true, color: "#0163FD", label: esc(r.name) }].concat(peers.map((p, i) => ({ m: p.m, self: false, color: PEER_COLORS[i % PEER_COLORS.length], label: esc(p.m.name) })));
+    const legend = `<ul class="cbimap-pg-legend">` + series.map(x => `<li><span class="sw" style="background:${x.color}" aria-hidden="true"></span>${x.label}${x.self ? " (selected)" : ""}</li>`).join("") + `</ul>`;
+    const pillars = PILLARS.map(([k, label]) => `<div class="cbimap-pg-row"><span class="cbimap-pg-name">${label}</span><div class="cbimap-pg-bars">` + series.map(x =>
+      `<div class="cbimap-pg-bar${x.self ? " is-self" : ""}"><span class="tr" aria-hidden="true"><span class="fl" style="width:${barPct(x.m[k])}%;background:${x.color}"></span></span><span class="vl"><span style="${srOnly}">${x.label}: </span>${fmt(x.m[k])}</span></div>`).join("") + `</div></div>`).join("");
+    const pillarHtml = `<div><p class="cbimap-chart-title">Pillar scores</p>${legend}<div class="cbimap-pg">${pillars}</div></div>`;
+    let gaps = "";
+    const sc = r.row && r.row.subcats;
+    if (sc) {
+      const diffs = Object.keys(sc).map(key => {
+        const pv = peers.map(p => p.m.row && p.m.row.subcats ? p.m.row.subcats[key] : null).filter(isNumV);
+        if (!isNumV(sc[key]) || !pv.length) return null;
+        const avg = pv.reduce((a, b) => a + b, 0) / pv.length;
+        return { key, d: sc[key] - avg };
+      }).filter(Boolean);
+      const lead = diffs.filter(x => x.d >= 0.05).sort((a, b) => b.d - a.d)[0];
+      const lag = diffs.filter(x => x.d <= -0.05).sort((a, b) => a.d - b.d)[0];
+      const bits = [];
+      if (lead) bits.push(`largest lead in <strong>${esc(shortSub(lead.key))}</strong> (+${lead.d.toFixed(1)})`);
+      if (lag) bits.push(`largest gap in <strong>${esc(shortSub(lag.key))}</strong> (${lag.d.toFixed(1).replace("-", "\u2212")})`);
+      if (bits.length) gaps = `<p class="cbimap-tile-gaps">Compared with the peer average, ${esc(r.name)} has its ${bits.join(" and its ")}.</p>`;
+      else if (diffs.length) gaps = `<p class="cbimap-tile-gaps">${esc(r.name)} is within 0.1 points of the peer average in every sub-category.</p>`;
+    }
+    return `<div class="cbimap-tile">${head}<div class="cbimap-tile-peers"><div class="cbimap-tile-peers-head"><h4>Peer comparison</h4><p class="cbimap-tile-take"><strong>${take}.</strong></p></div>
+      <div class="cbimap-tile-grid">${compHtml}${pillarHtml}</div>${gaps}</div></div>`;
+  }
   function peersHtml(r) {
     const peers = peersOf(r.id);
     if (!peers.length) return "";
-    const rp = r.region === "Territory" ? "its region" : "the " + r.region;
     return `<div class="cbimap-peers"><p class="cbimap-peers-title">Peers: nearest ${esc(r.region)} ranks</p>
-      <p class="cbimap-peers-why">The same peers as the Peer Comparison on the ${noun()} profile: ${plural()} in ${esc(rp)} ranked just above and just below ${esc(r.name)}. Arcs link them on the map; in 3D they rise with it. Select a peer to move the focus to it.</p>
       <ul>${peers.map(p => `<li><button type="button" data-peer="${esc(p.m.id)}">${esc(p.m.name)}</button><span class="v">${fmt(p.m.cbi)} &middot; #${p.m.rank} <span style="color:#5E5E5E">(${esc(r.region)} #${p.m.rr})</span></span></li>`).join("")}</ul></div>`;
   }
   function measureTitle() {
@@ -1044,8 +1181,6 @@
     if (intro) intro.textContent = isMarket()
       ? "Every part of the United States competes. See how all 720 Markets compare, from the largest cities to the rural areas between them."
       : "See which metros and Markets lead the country in competitiveness, and where each one stands against its peers.";
-    const list = document.getElementById("cbiMapFindList");
-    if (list) list.innerHTML = [...S.rows.values()].filter(r => geoSet()[r.id]).sort((a, b) => a.name.localeCompare(b.name)).map(r => `<option value="${esc(r.name)}"></option>`).join("");
   }
 
   function renderAll() {
@@ -1092,12 +1227,7 @@
       placeLegend();
     });
     window.addEventListener("resize", () => { if (S.built && syncPhoneMode()) renderAll(); });
-    const find = document.getElementById("cbiMapFind");
-    find.addEventListener("change", () => {
-      const v = find.value.trim().toLowerCase();
-      const hit = [...S.rows.values()].find(r => r.name.toLowerCase() === v);
-      if (hit) { S.selected = hit.id; refreshPeers(); if (syncPhoneMode()) { renderAll(); return; } renderCard(); redraw(false); }
-    });
+    bindFind();
     // 3D pointer
     const cv = document.getElementById("cbiMap3d");
     let downAt = null;
@@ -1118,6 +1248,128 @@
       select(id);
     });
     window.addEventListener("resize", () => { if (S.mode === "3d") draw3d(); else placeLegend(); });
+  }
+
+
+  // ---------- Find: matches names, cities and states; shows suggestions; reports no match ----------
+  const STATE_NAMES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto Rico" };
+  const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  function rowStateCodes(r) {
+    const row = r.row || {};
+    if (Array.isArray(row.states) && row.states.length) return row.states;
+    if (row.state) return [row.state];
+    const m = /,\s*([A-Z]{2}(?:-[A-Z]{2})*)$/.exec(r.name);
+    return m ? m[1].split("-") : [];
+  }
+  function stateMatches(q) {
+    // a state name (or its start, 3+ letters) or a 2-letter code
+    if (q.length === 2) { const ab = q.toUpperCase(); return STATE_NAMES[ab] ? ab : null; }
+    if (q.length < 3) return null;
+    const hit = Object.keys(STATE_NAMES).find(ab => norm(STATE_NAMES[ab]) === q) || Object.keys(STATE_NAMES).find(ab => norm(STATE_NAMES[ab]).startsWith(q));
+    return hit || null;
+  }
+  function findMatches(raw) {
+    const q = norm(raw);
+    if (!q) return { items: [], state: null };
+    const g = geoSet();
+    const rows = [...S.rows.values()].filter(r => g[r.id]);
+    const st = stateMatches(q);
+    const items = [];
+    if (st) {
+      const inState = rows.filter(r => rowStateCodes(r).includes(st)).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+      if (inState.length) items.push({ state: st, name: STATE_NAMES[st] + ": all " + inState.length + " " + plural() + " in the state", ids: inState.map(r => r.id) });
+    }
+    const score = r => {
+      const n = norm(r.name);
+      if (n === q) return 0;
+      if (n.startsWith(q)) return 1;
+      if (n.split(" ").some(w => w.startsWith(q))) return 2;
+      if (n.includes(q)) return 3;
+      return 9;
+    };
+    rows.map(r => ({ r, s: score(r) })).filter(x => x.s < 9)
+      .sort((a, b) => a.s - b.s || (a.r.rank ?? 1e9) - (b.r.rank ?? 1e9) || a.r.name.localeCompare(b.r.name))
+      .slice(0, 8).forEach(x => items.push({ id: x.r.id, name: x.r.name, rank: x.r.rank }));
+    if (st) rows.filter(r => rowStateCodes(r).includes(st) && score(r) === 9).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9))
+      .slice(0, 8).forEach(x => items.push({ id: x.id, name: x.name, rank: x.rank }));
+    return { items, state: st };
+  }
+  function clearFound() { document.querySelectorAll("#cbiMap2d path.cbimap-area.is-found").forEach(p => p.classList.remove("is-found")); }
+  function bindFind() {
+    const find = document.getElementById("cbiMapFind");
+    const box = document.getElementById("cbiMapFindResults");
+    const msg = document.getElementById("cbiMapFindMsg");
+    if (!find || !box || !msg) return;
+    let current = [], active = -1;
+    const say = (t, none) => { msg.textContent = t || ""; msg.hidden = !t; msg.classList.toggle("is-none", !!none); };
+    const closeList = () => { box.hidden = true; find.setAttribute("aria-expanded", "false"); active = -1; };
+    const draw = () => {
+      const q = find.value.trim();
+      if (!q) { current = []; closeList(); say(""); clearFound(); return; }
+      current = findMatches(q).items;
+      if (!current.length) {
+        closeList();
+        say(`No ${noun()} matches "${q}". Try a city, ${noun()} or state name.`, true);
+        return;
+      }
+      say("");
+      box.innerHTML = current.map((it, i) => `<li role="option" id="cbiMapFindOpt${i}" data-i="${i}" aria-selected="false" class="${it.state ? "is-state" : ""}"><span>${esc(it.name)}</span>${it.rank ? `<span class="st">#${it.rank}</span>` : ""}</li>`).join("");
+      box.hidden = false; find.setAttribute("aria-expanded", "true");
+      active = 0; mark();
+    };
+    const mark = () => { [...box.children].forEach((li, i) => { li.classList.toggle("is-active", i === active); li.setAttribute("aria-selected", String(i === active)); }); if (active >= 0) find.setAttribute("aria-activedescendant", "cbiMapFindOpt" + active); else find.removeAttribute("aria-activedescendant"); };
+    const choose = i => {
+      const it = current[i]; if (!it) return;
+      closeList();
+      if (it.state) {
+        find.value = STATE_NAMES[it.state];
+        const top = S.rows.get(it.ids[0]);
+        if (top && top.cbi !== null) S.selected = top.id; else S.selected = null;
+        refreshPeers();
+        renderCard(); redraw(false);
+        clearFound();
+        if (S.mode === "2d") document.querySelectorAll("#cbiMap2d path.cbimap-area").forEach(p => { if (it.ids.includes(p.getAttribute("data-id"))) p.classList.add("is-found"); });
+        say(`${STATE_NAMES[it.state]}: ${it.ids.length} ${it.ids.length === 1 ? noun() : plural()} outlined on the map${top && top.cbi !== null ? `; showing ${top.name}, the highest ranked` : ""}.`);
+        return;
+      }
+      find.value = it.name;
+      clearFound();
+      S.selected = it.id; refreshPeers();
+      if (syncPhoneMode()) renderAll(); else { renderCard(); redraw(false); }
+      const r = S.rows.get(it.id);
+      say(r ? `Showing ${r.name}.` : "");
+    };
+    find.addEventListener("input", draw);
+    find.addEventListener("focus", () => { if (find.value.trim()) draw(); });
+    find.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (box.hidden) draw();
+        if (!current.length) return;
+        e.preventDefault();
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + current.length) % current.length; mark();
+        box.children[active]?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (box.hidden) draw();
+        if (current.length) choose(active >= 0 ? active : 0);
+      } else if (e.key === "Escape") { closeList(); }
+    });
+    box.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (!li) return; e.preventDefault(); choose(+li.getAttribute("data-i")); });
+    find.addEventListener("change", () => {
+      // typed or pasted full name, then left the field: apply it
+      const q = norm(find.value);
+      if (!q) return;
+      const items = findMatches(find.value).items;
+      const exact = items.findIndex(it => !it.state && norm(it.name) === q);
+      const st = items.findIndex(it => it.state && norm(STATE_NAMES[it.state]) === q);
+      const pick = exact >= 0 ? exact : st;
+      if (pick < 0) return;
+      const it = items[pick];
+      if (!it.state && S.selected === it.id) return;
+      current = items; choose(pick);
+    });
+    find.addEventListener("blur", () => setTimeout(closeList, 120));
+    // after a full redraw the outlines are repainted; reapply a state highlight if one is showing
   }
 
   // Perspective changes rebuild MODEL; re-render the map afterwards.
@@ -1287,9 +1539,10 @@
   // ======================================================================
   async function init() {
     addCss(); insertSection();
-    hookPerspective(); hookDetail();
+    hookPerspective(); hookDetail(); hookNavigation(); placeMapSection();
     // load geometry when the section approaches the viewport, or right away if a profile is open
     const sec = document.getElementById("cbiMapSection");
+    startMap = () => start();
     const start = async () => {
       if (S.built) return;
       try { S.geo = await loadGeo(); } catch (e) { const l = document.getElementById("cbiMapLoading"); if (l) l.textContent = "The map could not be loaded."; return; }
@@ -1305,8 +1558,11 @@
       io.observe(sec);
     } else start();
     // profile pages may open later
-    document.addEventListener("DOMContentLoaded", () => { hookDetail(); hookPerspective(); });
-    setTimeout(() => { hookDetail(); hookPerspective(); }, 0);
+    const rehook = () => { hookDetail(); hookPerspective(); hookNavigation(); placeMapSection(); };
+    document.addEventListener("DOMContentLoaded", rehook);
+    window.addEventListener("load", rehook);
+    window.addEventListener("hashchange", () => setTimeout(placeMapSection, 0));
+    setTimeout(rehook, 0);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 
