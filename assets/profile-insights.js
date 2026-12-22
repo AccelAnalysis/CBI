@@ -378,7 +378,9 @@
     return s;
   }
 
-  function crossBlock(m, c, j) {
+  const COVERAGE = "The Markets give full coverage of U.S. territory: every U.S. county and county equivalent belongs to exactly one Market, including places outside the 387 metros.";
+  function withCoverage(out) { out.paras.push(COVERAGE); return out; }
+  function crossBlockRaw(m, c, j) {
     const out = { title: c.market ? "Market and Metro Rankings Compared" : "Metro and Marketplace Market Rankings Compared", paras: [] };
     if (!c.market) {
       const oth = otherCohort(true);
@@ -413,6 +415,8 @@
     }
     return out;
   }
+
+  function crossBlock(m, c, j) { return withCoverage(crossBlockRaw(m, c, j)); }
 
   // ---------- assemble ----------
   function compute(m) {

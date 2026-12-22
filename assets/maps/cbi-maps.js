@@ -1,0 +1,994 @@
+/* CBI maps: national choropleth (2D) and extruded view (3D), plus profile locator maps.
+   Geometry: assets/maps/cbi-map-geo.js (loaded on demand). Scores are read from the page's own MODEL. */
+(function () {
+  "use strict";
+  const GEO_URL = "assets/maps/cbi-map-geo.js";
+  const REDUCED = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const MEASURES = [
+    { key: "cbi", label: "Composite" },
+    { key: "f", label: "Foundations", full: "Economic Foundations" },
+    { key: "a", label: "Agents", full: "Economic Agents" },
+    { key: "o", label: "Outcomes", full: "Desired Outcomes" }
+  ];
+  const REGIONS = ["Northeast", "Midwest", "South", "West"];
+  // Restrained sequential blue scale, light (lower) to deep navy (higher).
+  const SCALE = ["#E6EEF9", "#C5D6F0", "#9DBBE6", "#6C97D6", "#3B6FBE", "#1D4389", "#00072E"];
+  const NO_DATA = "#E3E6EC";
+  const LAND = "#F3F5F9";
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  let geoPromise = null;
+  function loadGeo() {
+    if (window.CBI_MAP_GEO) return Promise.resolve(window.CBI_MAP_GEO);
+    if (!geoPromise) geoPromise = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = GEO_URL; s.onload = () => res(window.CBI_MAP_GEO); s.onerror = rej; document.head.appendChild(s);
+    });
+    return geoPromise;
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = v => (v === null || v === undefined || !Number.isFinite(v)) ? "Not scored" : v.toFixed(1);
+  const isMarket = () => typeof isMarketView === "function" && isMarketView();
+  const viewKey = () => isMarket() ? "markets" : "metros";
+  const noun = () => isMarket() ? "market" : "metro";
+  const plural = () => isMarket() ? "markets" : "metros";
+
+  // Rows from the page model, keyed by the map id (CBSA code for metros, market id for markets).
+  function modelRows() {
+    const out = new Map();
+    if (typeof MODEL === "undefined") return out;
+    MODEL.forEach(m => out.set(String(m.cbsa), { id: String(m.cbsa), name: m.name, region: m.region, cbi: m.cbi, rank: m.nationalRank, rr: m.regionalRank, f: m.foundations, a: m.agents, o: m.outcomes, row: m }));
+    return out;
+  }
+  function scoredCount(rows) { let n = 0; rows.forEach(r => { if (r.cbi !== null) n++; }); return n; }
+
+  function quantileBreaks(values, k) {
+    const v = values.filter(x => x !== null && Number.isFinite(x)).sort((a, b) => a - b);
+    if (!v.length) return [];
+    const br = [];
+    for (let i = 1; i < k; i++) {
+      const pos = (v.length - 1) * i / k, lo = Math.floor(pos), hi = Math.ceil(pos);
+      br.push(v[lo] + (v[hi] - v[lo]) * (pos - lo));
+    }
+    return br;
+  }
+  function classOf(v, br) { let c = 0; for (const b of br) { if (v > b) c++; } return Math.min(c, SCALE.length - 1); }
+  function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function shade(hex, f) { const [r, g, b] = hex2rgb(hex); const m = x => Math.round(Math.max(0, Math.min(255, x * f))); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+
+  // ---------- path parsing ("M x y L x y ... Z") ----------
+  const ringCache = new WeakMap();
+  function ringsOf(geo, id, d) {
+    let c = ringCache.get(geo); if (!c) { c = new Map(); ringCache.set(geo, c); }
+    if (c.has(id)) return c.get(id);
+    const rings = [];
+    d.split("M").forEach(seg => {
+      seg = seg.replace(/Z$/, "").trim(); if (!seg) return;
+      const pts = seg.split("L").map(p => p.trim().split(/\s+/).map(Number));
+      if (pts.length >= 3) rings.push(pts);
+    });
+    c.set(id, rings);
+    return rings;
+  }
+
+  // ======================================================================
+  // National map
+  // ======================================================================
+  const S = {
+    measure: "cbi", mode: "2d", height: "score", region: "All",
+    selected: null, hover: null, geo: null, built: false, breaks: [], rows: null,
+    band: "all", peers: [], riseFromBase: false, arcT0: 0
+  };
+
+  function sectionHtml() {
+    return `
+    <section class="band band-white" id="cbiMapSection" aria-labelledby="cbiMapTitle">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+        <p class="cbimap-eyebrow">Map</p>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy" id="cbiMapTitle">The Geography of Competitiveness</h2>
+        <p class="text-sm sm:text-base text-accel-muted mt-2 max-w-3xl" id="cbiMapIntro"></p>
+        <div class="cbimap-controls" role="group" aria-label="Map controls">
+          <div class="cbimap-ctl"><span class="cbimap-ctl-label" id="cbiMapMeasureLbl">Color by</span>
+            <div class="cbimap-seg" role="radiogroup" aria-labelledby="cbiMapMeasureLbl" id="cbiMapMeasure">
+              ${MEASURES.map((m, i) => `<button type="button" role="radio" data-measure="${m.key}" aria-checked="${i === 0}">${m.label}</button>`).join("")}
+            </div></div>
+          <div class="cbimap-ctl"><span class="cbimap-ctl-label" id="cbiMapModeLbl">View</span>
+            <div class="cbimap-seg" role="radiogroup" aria-labelledby="cbiMapModeLbl" id="cbiMapMode">
+              <button type="button" role="radio" data-mode="2d" aria-checked="true">2D map</button>
+              <button type="button" role="radio" data-mode="3d" aria-checked="false">3D view</button>
+            </div></div>
+          <div class="cbimap-ctl" id="cbiMapHeightCtl" hidden><span class="cbimap-ctl-label" id="cbiMapHeightLbl">Height by</span>
+            <div class="cbimap-seg" role="radiogroup" aria-labelledby="cbiMapHeightLbl" id="cbiMapHeight">
+              <button type="button" role="radio" data-height="score" aria-checked="true">Score</button>
+              <button type="button" role="radio" data-height="rank" aria-checked="false">Rank</button>
+            </div></div>
+          <div class="cbimap-ctl"><label class="cbimap-ctl-label" for="cbiMapBand">Show</label>
+            <select id="cbiMapBand" class="cbimap-select">
+              <option value="all">All</option>
+              <option value="top10">Top 10</option>
+              <option value="top25">Top 25</option>
+              <option value="top50">Top 50</option>
+              <option value="bottom25">Bottom 25</option>
+              <option value="bottom50">Bottom 50</option>
+            </select></div>
+          <div class="cbimap-ctl"><label class="cbimap-ctl-label" for="cbiMapRegion">Focus region</label>
+            <select id="cbiMapRegion" class="cbimap-select">
+              <option value="All">All regions</option>${REGIONS.map(r => `<option value="${r}">${r}</option>`).join("")}
+            </select></div>
+          <div class="cbimap-ctl cbimap-find"><label class="cbimap-ctl-label" for="cbiMapFind">Find</label>
+            <input id="cbiMapFind" class="cbimap-select" list="cbiMapFindList" placeholder="Type a name" autocomplete="off">
+            <datalist id="cbiMapFindList"></datalist></div>
+        </div>
+        <div class="cbimap-stage" id="cbiMapStage">
+          <div class="cbimap-canvas-wrap" id="cbiMap2d"></div>
+          <canvas class="cbimap-canvas3d" id="cbiMap3d" hidden aria-label="3D map" role="img"></canvas>
+          <div class="cbimap-tip" id="cbiMapTip" hidden></div>
+          <p class="cbimap-loading" id="cbiMapLoading">Loading map&hellip;</p>
+        </div>
+        <div class="cbimap-below">
+          <div class="cbimap-legend" id="cbiMapLegend"></div>
+          <div class="cbimap-card" id="cbiMapCard" aria-live="polite"></div>
+        </div>
+        <p class="cbimap-note" id="cbiMapNote"></p>
+      </div>
+    </section>`;
+  }
+
+  const CSS = `
+  #cbiMapSection .cbimap-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; margin: 0 0 6px; }
+  .cbimap-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin: 18px 0 14px; }
+  .cbimap-ctl { display: flex; flex-direction: column; gap: 5px; }
+  .cbimap-ctl-label { font-size: 0.75rem; font-weight: 600; color: #5E5E5E; }
+  .cbimap-seg { display: inline-flex; background: #F2F4F8; border: 1px solid #D5DCEA; border-radius: 9px; padding: 2px; }
+  .cbimap-seg button { border: 0; background: transparent; font: inherit; font-size: 0.8125rem; font-weight: 600; color: #1B1B1B; padding: 6px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; }
+  .cbimap-seg button[aria-checked="true"] { background: #FFFFFF; color: #00072E; box-shadow: 0 1px 2px rgba(0,7,46,0.14), 0 0 0 0.5px rgba(0,7,46,0.06); }
+  .cbimap-seg button:focus-visible, .cbimap-select:focus-visible, .cbimap-card a:focus-visible { outline: 2px solid #0163FD; outline-offset: 2px; }
+  .cbimap-select { font: inherit; font-size: 0.8125rem; color: #1B1B1B; background: #fff; border: 1px solid #D5DCEA; border-radius: 8px; padding: 6px 10px; min-height: 36px; }
+  .cbimap-find input { width: 190px; }
+  .cbimap-ctl[hidden], .cbimap-canvas-wrap[hidden], .cbimap-canvas3d[hidden] { display: none !important; }
+  .cbimap-stage { position: relative; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 12px; overflow: hidden; }
+  .cbimap-canvas-wrap svg { display: block; width: 100%; height: auto; }
+  .cbimap-canvas3d { display: block; width: 100%; touch-action: pan-y; }
+  .cbimap-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #5E5E5E; font-size: 0.875rem; margin: 0; }
+  .cbimap-tip { position: absolute; pointer-events: none; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,7,46,0.12); padding: 8px 10px; font-size: 0.8125rem; color: #1B1B1B; z-index: 3; max-width: 240px; }
+  .cbimap-tip strong { display: block; color: #00072E; }
+  .cbimap-below { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+  @media (min-width: 900px) { .cbimap-below { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+  .cbimap-legend { font-size: 0.8125rem; color: #1B1B1B; }
+  .cbimap-legend-title { font-weight: 600; color: #00072E; margin-bottom: 6px; }
+  .cbimap-legend-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .cbimap-legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cbimap-sw { width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,7,46,0.12); display: inline-block; }
+  .cbimap-card { border: 1px solid #D5DCEA; border-radius: 10px; padding: 12px 14px; background: #FFFFFF; font-size: 0.875rem; min-height: 64px; }
+  .cbimap-card h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.0625rem; color: #00072E; margin: 0 0 4px; }
+  .cbimap-card dl { display: grid; grid-template-columns: repeat(3, auto); gap: 2px 18px; margin: 6px 0 8px; justify-content: start; }
+  .cbimap-card dt { font-size: 0.6875rem; color: #5E5E5E; font-weight: 600; }
+  .cbimap-card dd { margin: 0; font-weight: 700; color: #00072E; font-variant-numeric: tabular-nums; }
+  .cbimap-card a { color: #2F5597; font-weight: 600; text-decoration: underline; }
+  .cbimap-card .cbimap-card-empty { color: #5E5E5E; margin: 0; }
+  .cbimap-peers { margin-top: 10px; padding-top: 8px; border-top: 1px solid #EEF1F6; }
+  .cbimap-peers-title { font-size: 0.75rem; font-weight: 700; color: #00072E; margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
+  .cbimap-peers-title::before { content: ""; width: 22px; height: 0; border-top: 3px dashed #E8A317; display: inline-block; filter: drop-shadow(0 0 0.6px #00072E); }
+  .cbimap-peers-why { font-size: 0.75rem; color: #5E5E5E; margin: 0 0 4px; line-height: 1.45; }
+  .cbimap-peers ul { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; }
+  .cbimap-peers li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid #F3F5F9; }
+  .cbimap-peers button { background: none; border: 0; padding: 0; font: inherit; color: #2F5597; text-decoration: underline; cursor: pointer; text-align: left; }
+  .cbimap-peers button:focus-visible { outline: 2px solid #0163FD; outline-offset: 2px; }
+  .cbimap-peers span.v { font-variant-numeric: tabular-nums; color: #1B1B1B; white-space: nowrap; }
+  #cbiMap2d path.cbimap-area.is-soft { opacity: 0.55; }
+  #cbiMap2d path.cbimap-area.is-peer { stroke: #0163FD; stroke-width: 1.6; }
+  #cbiMap2d path.cbimap-area.is-band { stroke: #00072E; stroke-width: 1.1; }
+  #cbiMap2d g.cbimap-arcs { pointer-events: none; }
+  /* negative offset animates toward decreasing values, which moves dashes forward along the path (origin -> peer) */
+  @keyframes cbimapArcOut { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -14px; } }
+  #cbiMap2d path.cbimap-arc-dash { animation: cbimapArcOut 1s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { #cbiMap2d path.cbimap-arc-dash { animation: none; stroke-dashoffset: 0; } }
+  .cbimap-bandnote { font-size: 0.8125rem; color: #1B1B1B; margin-top: 6px; }
+  .cbimap-note { font-size: 0.75rem; color: #5E5E5E; margin: 10px 0 0; max-width: 90ch; line-height: 1.5; }
+  #cbiMap2d path.cbimap-area { stroke: #FFFFFF; stroke-width: 0.6; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity 160ms ease; }
+  #cbiMap2d path.cbimap-area.is-dim { opacity: 0.28; }
+  #cbiMap2d path.cbimap-area.is-hover { stroke: #00072E; stroke-width: 1.4; }
+  #cbiMap2d path.cbimap-area.is-selected { stroke: #00072E; stroke-width: 2; }
+  #cbiMap2d path.cbimap-area:focus { outline: none; stroke: #0163FD; stroke-width: 2; }
+  @media (prefers-reduced-motion: reduce) { #cbiMap2d path.cbimap-area { transition: none; } }
+  @media (max-width: 640px) {
+    .cbimap-controls { gap: 10px 12px; }
+    .cbimap-seg button { padding: 6px 9px; font-size: 0.75rem; }
+    .cbimap-find { display: none; }
+  }
+  .cbiloc { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 820px) { .cbiloc { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; } }
+  .cbiloc svg { display: block; width: 100%; height: auto; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 10px; }
+  .cbiloc path.cbiloc-area { cursor: pointer; }
+  .cbiloc path.cbiloc-area:hover { stroke: #00072E; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .cbiloc-side p { margin: 0 0 10px; font-size: 0.875rem; color: #1B1B1B; line-height: 1.55; }
+  .cbiloc-list { list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; }
+  .cbiloc-list li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #EEF1F6; }
+  .cbiloc-list button { background: none; border: 0; padding: 0; font: inherit; color: #2F5597; text-decoration: underline; cursor: pointer; text-align: left; }
+  .cbiloc-list .cbiloc-self { font-weight: 700; color: #00072E; }
+  .cbiloc-list span.v { font-variant-numeric: tabular-nums; color: #1B1B1B; white-space: nowrap; }
+  `;
+
+  function addCss() { if (document.getElementById("cbiMapsCss")) return; const s = document.createElement("style"); s.id = "cbiMapsCss"; s.textContent = CSS; document.head.appendChild(s); }
+
+  function insertSection() {
+    if (document.getElementById("cbiMapSection")) return;
+    const why = document.getElementById("whyCbi");
+    const host = why ? (why.nextElementSibling || why.parentElement) : null;
+    const wrap = document.createElement("div"); wrap.innerHTML = sectionHtml();
+    const node = wrap.firstElementChild;
+    if (why && why.parentElement) why.parentElement.insertBefore(node, why.nextElementSibling);
+    else document.getElementById("page-overview").appendChild(node);
+  }
+
+  // ---------- data helpers ----------
+  function geoSet() { return S.geo[viewKey()]; }
+  function refreshRows() { S.rows = modelRows(); }
+  function measureVal(r) { return r ? r[S.measure] : null; }
+  function computeBreaks() {
+    const g = geoSet(); const vals = [];
+    S.rows.forEach((r, id) => { if (g[id]) vals.push(measureVal(r)); });
+    S.breaks = quantileBreaks(vals, SCALE.length);
+  }
+  function colorFor(r) {
+    const v = measureVal(r);
+    if (!r || v === null || v === undefined) return NO_DATA;
+    return SCALE[classOf(v, S.breaks)];
+  }
+  function inFocusRegion(r) { return S.region === "All" || (r && r.region === S.region); }
+
+  // Inset labels sit centered under each inset (Alaska and Hawaii were moved down and left for separation).
+  const INSET_LABELS = [["Alaska", 125, 547, "middle"], ["Hawaii", 291, 545, "middle"], ["Puerto Rico", 772, 604, "start"]];
+  // ---------- peers (same rule as the profile "Peer Comparison" in profile-insights.js) ----------
+  function peersOf(id) {
+    const m = S.rows.get(id);
+    if (!m || m.cbi === null || m.rr === null || m.rr === undefined) return [];
+    const reg = [...S.rows.values()].filter(x => x.cbi !== null && x.region === m.region && x.id !== m.id);
+    const byClose = (a, b) => Math.abs(a.rank - m.rank) - Math.abs(b.rank - m.rank) || a.name.localeCompare(b.name);
+    const tied = reg.filter(x => x.rr === m.rr).sort(byClose);
+    const aboveAll = reg.filter(x => x.rr < m.rr);
+    const belowAll = reg.filter(x => x.rr > m.rr);
+    const groupsAbove = [...new Set(aboveAll.map(x => x.rr))].sort((a, b) => b - a);
+    const groupsBelow = [...new Set(belowAll.map(x => x.rr))].sort((a, b) => a - b);
+    const grp = (list, r) => list.filter(x => x.rr === r).sort(byClose);
+    const peers = [];
+    const push = (x, rel) => { if (x && peers.length < 3 && !peers.some(p => p.m.id === x.id)) peers.push({ m: x, rel }); };
+    const isTop = groupsAbove.length === 0, isBottom = groupsBelow.length === 0;
+    if (isTop) {
+      for (const r of groupsBelow) { for (const x of grp(belowAll, r)) push(x, "below"); if (peers.length >= 3) break; }
+    } else if (isBottom) {
+      for (const r of groupsAbove) { for (const x of grp(aboveAll, r)) push(x, "above"); if (peers.length >= 3) break; }
+    } else {
+      push(grp(aboveAll, groupsAbove[0])[0], "above");
+      push(grp(belowAll, groupsBelow[0])[0], "below");
+      if (tied.length) push(tied[0], "tied");
+      const fill = [];
+      if (groupsAbove[1] !== undefined) fill.push(...grp(aboveAll, groupsAbove[1]).map(x => ({ x, rel: "above" })));
+      if (groupsBelow[1] !== undefined) fill.push(...grp(belowAll, groupsBelow[1]).map(x => ({ x, rel: "below" })));
+      fill.push(...grp(aboveAll, groupsAbove[0]).slice(1).map(x => ({ x, rel: "above" })));
+      fill.push(...grp(belowAll, groupsBelow[0]).slice(1).map(x => ({ x, rel: "below" })));
+      fill.push(...tied.slice(1).map(x => ({ x, rel: "tied" })));
+      for (const f of fill) { if (peers.length >= 3) break; push(f.x, f.rel); }
+    }
+    peers.sort((a, b) => a.m.rr - b.m.rr || a.m.name.localeCompare(b.m.name));
+    return peers;
+  }
+  function refreshPeers() { S.peers = S.selected ? peersOf(S.selected).map(p => p.m.id) : []; S.arcT0 = performance.now(); }
+  const isPeer = id => !!S.selected && S.peers.includes(id);
+
+  // ---------- top / bottom band ----------
+  const BANDS = { top10: ["top", 10], top25: ["top", 25], top50: ["top", 50], bottom25: ["bottom", 25], bottom50: ["bottom", 50] };
+  function bandSet() {
+    if (S.band === "all" || !BANDS[S.band]) return null;
+    if (S.bandKey === cacheBandKey()) return S.bandSet;
+    const [dir, n] = BANDS[S.band];
+    const pool = [...S.rows.values()].filter(r => geoSet()[r.id] && r.cbi !== null && measureVal(r) !== null && measureVal(r) !== undefined && (S.region === "All" || r.region === S.region));
+    pool.sort((a, b) => (dir === "top" ? measureVal(b) - measureVal(a) : measureVal(a) - measureVal(b)) || a.name.localeCompare(b.name));
+    const set = new Set();
+    if (pool.length <= n) pool.forEach(r => set.add(r.id));
+    else { const cut = measureVal(pool[n - 1]); pool.forEach(r => { if (dir === "top" ? measureVal(r) >= cut : measureVal(r) <= cut) set.add(r.id); }); }
+    S.bandSet = set; S.bandPool = pool.length; S.bandKey = cacheBandKey();
+    return set;
+  }
+  function cacheBandKey() { return [S.band, S.measure, S.region, viewKey(), S.rows && S.rows.size].join("|"); }
+  function bandLabel() {
+    if (S.band === "all") return "";
+    const [dir, n] = BANDS[S.band];
+    const ml = S.measure === "cbi" ? "composite CBI" : MEASURES.find(m => m.key === S.measure).full;
+    return (dir === "top" ? "Top " : "Bottom ") + n + " " + plural() + " by " + ml + (S.region !== "All" ? " in the " + S.region : "");
+  }
+  // ---------- 2D ----------
+  function build2d() {
+    const host = document.getElementById("cbiMap2d");
+    const [W, H] = S.geo.viewBox;
+    const svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img");
+    svg.id = "cbiMapSvg";
+    const land = document.createElementNS(SVGNS, "g");
+    Object.entries(S.geo.states).forEach(([st, d]) => { const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); p.setAttribute("fill", LAND); land.appendChild(p); });
+    svg.appendChild(land);
+    ["metros", "markets"].forEach(k => {
+      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("data-layer", k);
+      Object.entries(S.geo[k]).forEach(([id, f]) => {
+        if (["60", "66", "69", "78"].includes(f.st)) return;
+        const p = document.createElementNS(SVGNS, "path");
+        p.setAttribute("d", f.d); p.setAttribute("class", "cbimap-area"); p.setAttribute("data-id", id);
+        p.setAttribute("fill-rule", "evenodd");
+        g.appendChild(p);
+      });
+      svg.appendChild(g);
+    });
+    const borders = document.createElementNS(SVGNS, "g"); borders.setAttribute("pointer-events", "none");
+    Object.entries(S.geo.states).forEach(([st, d]) => { const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "#9AA4B5"); p.setAttribute("stroke-width", "0.7"); p.setAttribute("vector-effect", "non-scaling-stroke"); borders.appendChild(p); });
+    svg.appendChild(borders);
+    // inset labels
+    INSET_LABELS.forEach(([t, x, y, anchor]) => {
+      const el = document.createElementNS(SVGNS, "text"); el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("text-anchor", anchor); el.setAttribute("font-size", "13"); el.setAttribute("fill", "#5E5E5E"); el.setAttribute("font-family", "Open Sans, sans-serif"); el.textContent = t; svg.appendChild(el);
+    });
+    host.innerHTML = ""; host.appendChild(svg);
+    svg.addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const t = e.target.closest("path.cbimap-area"); onHover(t ? t.getAttribute("data-id") : null, e); });
+    svg.addEventListener("pointerleave", () => onHover(null));
+    svg.addEventListener("click", e => { const t = e.target.closest("path.cbimap-area"); if (t) select(t.getAttribute("data-id")); else select(null); });
+  }
+
+  function paint2d() {
+    const svg = document.getElementById("cbiMapSvg"); if (!svg) return;
+    const k = viewKey();
+    svg.querySelectorAll("g[data-layer]").forEach(g => { g.style.display = g.getAttribute("data-layer") === k ? "" : "none"; });
+    const g = geoSet();
+    svg.querySelectorAll(`g[data-layer="${k}"] path`).forEach(p => {
+      const id = p.getAttribute("data-id"); const r = S.rows.get(id);
+      p.setAttribute("fill", colorFor(r));
+      const band = bandSet();
+      const sel = S.selected, peer = isPeer(id);
+      let dim = !inFocusRegion(r), soft = false;
+      if (band && !band.has(id) && id !== sel && !peer) dim = true;
+      if (sel && id !== sel && !peer && !dim) soft = true;
+      p.classList.toggle("is-dim", dim);
+      p.classList.toggle("is-soft", soft);
+      p.classList.toggle("is-band", !!band && band.has(id) && !sel);
+      p.classList.toggle("is-peer", peer);
+      p.classList.toggle("is-selected", sel === id);
+      p.classList.toggle("is-hover", S.hover === id && sel !== id);
+    });
+    drawArcs2d();
+    svg.setAttribute("aria-label", `${isMarket() ? "Market" : "Metro"} map colored by ${measureLabel()}`);
+  }
+  function measureLabel() { const m = MEASURES.find(x => x.key === S.measure); return m.full || (m.key === "cbi" ? "composite CBI score" : m.label); }
+
+  // ---------- 3D (canvas extrusion) ----------
+  const T3 = { ky: 0.56, maxH: 64, liftArea: 30, liftPeer: 16, liftBand: 12, liftRegion: 18, W: 975, H: 624 };
+  const anim = { h: new Map(), lift: new Map(), fromH: new Map(), fromL: new Map(), raf: 0, t0: 0, dur: 460 };
+  // Start a new transition from whatever is on screen now. fromBase makes every shape rise from the flat base.
+  function beginAnim(fromBase) {
+    cancelAnimationFrame(anim.raf);
+    anim.fromH = fromBase ? new Map() : new Map(anim.h);
+    anim.fromL = fromBase ? new Map() : new Map(anim.lift);
+    anim.t0 = performance.now();
+  }
+  function targetHeight(id, r) {
+    if (!r || r.cbi === null) return 0;
+    const band = bandSet();
+    if (band && !band.has(id) && S.selected !== id && !isPeer(id) && S.hover !== id) return 0;
+    if (S.region !== "All" && r.region !== S.region && S.selected !== id && !isPeer(id) && S.hover !== id) return 0;
+    if (S.height === "rank") {
+      const n = scoredCount(S.rows); if (!r.rank || n < 2) return 4;
+      return 3 + (1 - (r.rank - 1) / (n - 1)) * (T3.maxH - 3);
+    }
+    const v = measureVal(r); if (v === null || v === undefined) return 0;
+    return 3 + Math.max(0, Math.min(100, v)) / 100 * (T3.maxH - 3);
+  }
+  function targetLift(id, r) {
+    if (S.selected === id) return T3.liftArea;
+    if (isPeer(id)) return T3.liftPeer;
+    if (S.hover === id) return S.selected ? T3.liftPeer : T3.liftArea;
+    const band = bandSet();
+    if (band) return band.has(id) ? T3.liftBand : 0;
+    if (S.region !== "All" && r && r.region === S.region) return T3.liftRegion;
+    return 0;
+  }
+  let shapes3d = [];
+  function prep3d() {
+    const g = geoSet(); const k = viewKey();
+    if (shapes3d.key === k && shapes3d.geo === S.geo) return;
+    const arr = [];
+    Object.entries(g).forEach(([id, f]) => {
+      if (["60", "66", "69", "78"].includes(f.st)) return;
+      const rings = ringsOf(S.geo[k], id, f.d);
+      // drop tiny island slivers (under ~2.6 px²) so they do not become spikes in the extrusion
+      let big = rings.filter(r => Math.abs(signedArea(r)) >= 2.6);
+      if (!big.length && rings.length) big = [rings.slice().sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)))[0]];
+      rings.length = 0; big.forEach(r => rings.push(r));
+      const p = new Path2D(); rings.forEach(r => { p.moveTo(r[0][0], r[0][1]); for (let i = 1; i < r.length; i++) p.lineTo(r[i][0], r[i][1]); p.closePath(); });
+      arr.push({ id, rings, path: p, depth: f.c[1], b: f.b });
+    });
+    arr.sort((a, b) => a.depth - b.depth);
+    arr.key = k; arr.geo = S.geo; shapes3d = arr;
+  }
+  function draw3d() {
+    const cv = document.getElementById("cbiMap3d"); if (!cv || cv.hidden) return;
+    prep3d();
+    const wrap = document.getElementById("cbiMapStage");
+    const cssW = wrap.clientWidth; const topPad = T3.maxH + T3.liftArea + 8;
+    const scale = cssW / T3.W;
+    const cssH = (T3.H * T3.ky + topPad + 6) * scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) { cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); }
+    cv.style.height = cssH + "px";
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, dpr * scale * topPad);
+    ctx.clearRect(-10, -topPad - 10, T3.W + 20, T3.H * T3.ky + topPad + 20);
+    const ky = T3.ky;
+    // ground: state outlines, flat
+    ctx.save(); ctx.scale(1, ky);
+    ctx.fillStyle = LAND; ctx.strokeStyle = "#C3CAD6"; ctx.lineWidth = 0.7 / scale;
+    groundPaths().forEach(p => { ctx.fill(p); ctx.stroke(p); });
+    ctx.restore();
+    const labelFont = `${12 / scale}px "Open Sans", sans-serif`;
+    let moving = false;
+    // time-based ease-out (~460 ms) from the heights captured when the last change happened
+    const now = performance.now();
+    const reduced = REDUCED();
+    const t = reduced ? 1 : Math.min(1, (now - anim.t0) / anim.dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    shapes3d.forEach(s => {
+      const r = S.rows.get(s.id);
+      const th = targetHeight(s.id, r), tl = targetLift(s.id, r);
+      let fh = anim.fromH.get(s.id), fl = anim.fromL.get(s.id);
+      if (fh === undefined) fh = 0; if (fl === undefined) fl = 0;
+      const ch = fh + (th - fh) * ease, cl = fl + (tl - fl) * ease;
+      anim.h.set(s.id, ch); anim.lift.set(s.id, cl);
+      s.h = ch; s.lift = cl; s.r = r;
+    });
+    if (t < 1) moving = true;
+    const arcsOn = !!S.selected && S.peers.length > 0;
+    if (arcsOn && !reduced) moving = true;
+    // pass 1: shadows on the ground for raised shapes
+    ctx.save(); ctx.scale(1, ky);
+    shapes3d.forEach(s => {
+      if (s.lift > 0.5) { ctx.save(); ctx.translate(3, 5); ctx.fillStyle = "rgba(0,7,46,0.16)"; ctx.fill(s.path, "evenodd"); ctx.restore(); }
+    });
+    ctx.restore();
+    // pass 2: prisms back to front
+    const order = shapes3d.slice().sort((a, b) => (a.depth) - (b.depth));
+    order.forEach(s => drawPrism(ctx, s, scale, false));
+    // pass 3: focused shapes on top so their outline stays readable
+    order.forEach(s => { if (S.selected === s.id || S.hover === s.id) drawPrism(ctx, s, scale, true); });
+    // peer arcs
+    if (S.selected && S.peers.length) drawArcs3d(ctx, scale);
+    // focused-area label
+    const fid = S.hover || S.selected;
+    const fshape = fid ? shapes3d.find(s => s.id === fid) : null;
+    if (fshape && fshape.r) {
+      const g = geoSet()[fid];
+      const lx = g.c[0], ly = g.b[1] * ky - (fshape.h + fshape.lift) - 8 / scale;
+      const txt = fshape.r.name;
+      ctx.font = "600 " + (12.5 / scale) + "px 'Open Sans', sans-serif";
+      const w = ctx.measureText(txt).width, pad = 5 / scale, hh = 18 / scale;
+      let bx = Math.max(2, Math.min(T3.W - w - 2 * pad - 2, lx - w / 2 - pad));
+      const by = ly - hh;
+      ctx.save();
+      ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#00072E"; ctx.lineWidth = 1 / scale;
+      ctx.beginPath(); ctx.rect(bx, by, w + 2 * pad, hh); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#00072E"; ctx.textBaseline = "middle"; ctx.fillText(txt, bx + pad, by + hh / 2);
+      ctx.restore();
+    }
+    // labels
+    ctx.fillStyle = "#5E5E5E"; ctx.font = labelFont;
+    ctx.font = `${Math.max(12, 10.5 / scale)}px "Open Sans", sans-serif`;
+    ctx.save(); INSET_LABELS.forEach(([t, x, y, anchor]) => { ctx.textAlign = anchor; ctx.fillText(t, x, y * ky); }); ctx.restore();
+    if (moving) { cancelAnimationFrame(anim.raf); anim.raf = requestAnimationFrame(draw3d); }
+  }
+  let _ground = null;
+  function groundPaths() {
+    if (_ground) return _ground;
+    _ground = Object.values(S.geo.states).map(d => new Path2D(d));
+    return _ground;
+  }
+  function mixWhite(col, t) {
+    let rgb;
+    if (col[0] === "#") rgb = hex2rgb(col); else rgb = col.match(/\d+/g).map(Number);
+    const m = x => Math.round(x + (255 - x) * t);
+    return `rgb(${m(rgb[0])},${m(rgb[1])},${m(rgb[2])})`;
+  }
+  function signedArea(r) { let s = 0; for (let i = 0, n = r.length; i < n; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % n]; s += x1 * y2 - x2 * y1; } return s / 2; }
+  function drawPrism(ctx, s, scale, focusedPass) {
+    const ky = T3.ky;
+    const r = s.r;
+    let base = colorFor(r);
+    const band = bandSet();
+    const peer = isPeer(s.id);
+    let dim = !inFocusRegion(r) && S.region !== "All";
+    if (band && !band.has(s.id) && S.selected !== s.id && !peer) dim = true;
+    const focused = S.selected === s.id || S.hover === s.id;
+    if (dim && !focused) base = mixWhite(base, 0.72);
+    else if (S.selected && S.selected !== s.id && !peer && !focused) base = mixWhite(base, 0.2);
+    const top = s.h + s.lift;
+    const yTop = -top, yBot = -s.lift;
+    ctx.save();
+    if (focusedPass) { ctx.shadowColor = "rgba(0,7,46,0.28)"; ctx.shadowBlur = 7 / scale; ctx.shadowOffsetY = 3 / scale; }
+    if (top > 0.3) {
+      // side walls: only edges facing the viewer (south-facing), filled as one path per ring
+      s.rings.forEach((ring, ri) => {
+        const ccw = signedArea(ring) < 0; // in screen coords (y down) exterior rings are clockwise; holes opposite
+        ctx.beginPath();
+        for (let i = 0; i < ring.length; i++) {
+          const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length];
+          const facesViewer = ccw ? (x2 > x1) : (x2 < x1);
+          if (!facesViewer) continue;
+          ctx.moveTo(x1, y1 * ky + yTop); ctx.lineTo(x2, y2 * ky + yTop); ctx.lineTo(x2, y2 * ky + yBot); ctx.lineTo(x1, y1 * ky + yBot); ctx.closePath();
+        }
+        const wallBase = base;
+        ctx.fillStyle = shade(wallBase, ri === 0 ? 0.78 : 0.7);
+        ctx.fill();
+      });
+    }
+    ctx.shadowColor = "transparent";
+    // top face
+    ctx.save(); ctx.translate(0, yTop); ctx.scale(1, ky);
+    ctx.fillStyle = base; ctx.fill(s.path, "evenodd");
+    ctx.lineWidth = (focused ? 2.2 : peer ? 1.6 : (band && band.has(s.id) && !S.selected ? 1 : 0.6)) / scale;
+    ctx.strokeStyle = focused ? "#00072E" : peer ? "#0163FD" : (band && band.has(s.id) && !S.selected ? "#00072E" : (dim ? "#E3E7EE" : "#FFFFFF"));
+    ctx.stroke(s.path);
+    ctx.restore();
+    // lifted shapes: outline the raised base so the footprint reads as lifted
+    if (s.lift > 1 && focused) {
+      ctx.save(); ctx.translate(0, yBot); ctx.scale(1, ky);
+      ctx.setLineDash([3 / scale, 2 / scale]); ctx.lineWidth = 1 / scale; ctx.strokeStyle = "#00072E"; ctx.stroke(s.path); ctx.restore();
+    }
+    ctx.restore();
+  }
+  // ---------- peer arcs ----------
+  // gold arcs: #E8A317 is a vivid gold (the site itself only uses pale golds #F7EBD2 / #F1E6CC), cased in dark navy #00072E
+  const ARC = { gold: "#E8A317", casing: "#00072E", dash: [8, 6], dash2d: "8 6", w2d: 2.6, w3d: 2.6, speed: 14 };
+  function arcGeom(a, b, ky) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    // control point offset perpendicular to the chord, always bowed upward on screen
+    let nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const bow = Math.min(90, Math.max(14, len * 0.22));
+    return { a, b, c: [(a[0] + b[0]) / 2 + nx * bow, (a[1] + b[1]) / 2 + ny * bow], len };
+  }
+  function bez(g, t) { const u = 1 - t; return [u * u * g.a[0] + 2 * u * t * g.c[0] + t * t * g.b[0], u * u * g.a[1] + 2 * u * t * g.c[1] + t * t * g.b[1]]; }
+  function arcAnchors2d() {
+    const g = geoSet(); const out = [];
+    if (!S.selected || !g[S.selected]) return out;
+    S.peers.forEach(p => { if (g[p]) out.push(arcGeom(g[S.selected].c, g[p].c)); });
+    return out;
+  }
+  function drawArcs2d() {
+    const svg = document.getElementById("cbiMapSvg"); if (!svg) return;
+    let grp = svg.querySelector("g.cbimap-arcs");
+    if (!grp) { grp = document.createElementNS(SVGNS, "g"); grp.setAttribute("class", "cbimap-arcs"); svg.appendChild(grp); }
+    grp.innerHTML = "";
+    if (S.mode !== "2d") return;
+    const arcs = arcAnchors2d();
+    const mk = (d, attrs) => { const e = document.createElementNS(SVGNS, "path"); e.setAttribute("d", d); e.setAttribute("fill", "none"); e.setAttribute("vector-effect", "non-scaling-stroke"); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    arcs.forEach(g => {
+      const d = "M" + g.a[0].toFixed(1) + " " + g.a[1].toFixed(1) + "Q" + g.c[0].toFixed(1) + " " + g.c[1].toFixed(1) + " " + g.b[0].toFixed(1) + " " + g.b[1].toFixed(1);
+      // dark-navy casing under the dashed gold line keeps it readable over light and dark areas
+      grp.appendChild(mk(d, { stroke: ARC.casing, "stroke-width": String(ARC.w2d + 1.8), "stroke-opacity": "0.85", "stroke-linecap": "butt", "stroke-dasharray": ARC.dash2d, class: "cbimap-arc-dash cbimap-arc-casing" }));
+      grp.appendChild(mk(d, { stroke: ARC.gold, "stroke-width": String(ARC.w2d), "stroke-linecap": "butt", "stroke-dasharray": ARC.dash2d, class: "cbimap-arc-dash cbimap-arc-gold" }));
+      [g.a, g.b].forEach((pt, i) => { const c = document.createElementNS(SVGNS, "circle"); c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", i ? "3.2" : "4"); c.setAttribute("fill", ARC.gold); c.setAttribute("stroke", ARC.casing); c.setAttribute("stroke-width", "1.4"); c.setAttribute("vector-effect", "non-scaling-stroke"); grp.appendChild(c); });
+    });
+  }
+  function drawArcs3d(ctx, scale) {
+    const g = geoSet(); const ky = T3.ky;
+    const topOf = id => { const sh = shapes3d.find(x => x.id === id); return sh ? (sh.h || 0) + (sh.lift || 0) : 0; };
+    if (!g[S.selected]) return;
+    const src = [g[S.selected].c[0], g[S.selected].c[1] * ky - topOf(S.selected)];
+    const reduced = REDUCED();
+    // dashes travel from the selected center (path start) toward each peer: a decreasing dash offset moves the pattern forward along the path
+    const period = (ARC.dash[0] + ARC.dash[1]) / scale;
+    const off = reduced ? 0 : -(((performance.now() - S.arcT0) / 1000) * ARC.speed / scale) % period;
+    S.arcOffset3d = off;
+    S.peers.forEach(p => {
+      if (!g[p]) return;
+      const dst = [g[p].c[0], g[p].c[1] * ky - topOf(p)];
+      const arc = arcGeom(src, dst, ky);
+      ctx.save();
+      ctx.lineCap = "butt";
+      ctx.beginPath(); ctx.moveTo(arc.a[0], arc.a[1]); ctx.quadraticCurveTo(arc.c[0], arc.c[1], arc.b[0], arc.b[1]);
+      ctx.setLineDash([ARC.dash[0] / scale, ARC.dash[1] / scale]); ctx.lineDashOffset = off;
+      ctx.strokeStyle = ARC.casing; ctx.globalAlpha = 0.85; ctx.lineWidth = (ARC.w3d + 1.8) / scale; ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = ARC.gold; ctx.lineWidth = ARC.w3d / scale; ctx.stroke();
+      ctx.setLineDash([]);
+      [arc.a, arc.b].forEach((pt, i) => { ctx.beginPath(); ctx.arc(pt[0], pt[1], (i ? 3.2 : 4) / scale, 0, Math.PI * 2); ctx.fillStyle = ARC.gold; ctx.fill(); ctx.lineWidth = 1.4 / scale; ctx.strokeStyle = ARC.casing; ctx.stroke(); });
+      ctx.restore();
+    });
+  }
+
+
+  // hit test in 3D: invert projection for candidate heights, front shapes first
+  function hit3d(mx, my, cssW) {
+    const scale = cssW / T3.W; const topPad = T3.maxH + T3.liftArea + 8;
+    const X = mx / scale, Y = my / scale - topPad;
+    const cv = document.getElementById("cbiMap3d"); const ctx = cv.getContext("2d");
+    const order = shapes3d.slice().sort((a, b) => b.depth - a.depth);
+    // focused shapes are drawn last
+    const foc = order.filter(s => S.selected === s.id || S.hover === s.id);
+    const seq = foc.reverse().concat(order);
+    for (const s of seq) {
+      const top = (s.h || 0) + (s.lift || 0);
+      // top face
+      const yTopPlane = (Y + top) / T3.ky;
+      if (pointIn(s, X, yTopPlane)) return s.id;
+      // walls: sample down the height
+      for (let hh = top; hh >= (s.lift || 0); hh -= 3) {
+        const yy = (Y + hh) / T3.ky; if (pointIn(s, X, yy)) return s.id;
+      }
+    }
+    return null;
+  }
+  function pointIn(s, x, y) {
+    let inside = false;
+    s.rings.forEach(r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    } });
+    return inside;
+  }
+
+  // ---------- interaction ----------
+  function tipFor(id) {
+    const r = S.rows.get(id);
+    const n = scoredCount(S.rows);
+    if (!r) return `<strong>${esc(id)}</strong>`;
+    if (r.cbi === null) return `<strong>${esc(r.name)}</strong>Not scored`;
+    const extra = S.measure !== "cbi" ? `<br>${esc(MEASURES.find(m => m.key === S.measure).full)}: ${fmt(r[S.measure])}` : "";
+    return `<strong>${esc(r.name)}</strong>Composite CBI ${fmt(r.cbi)} &middot; National rank #${r.rank} of ${n}${extra}`;
+  }
+  function showTip(id, x, y) {
+    const tip = document.getElementById("cbiMapTip");
+    if (!id) { tip.hidden = true; return; }
+    tip.innerHTML = tipFor(id); tip.hidden = false;
+    const st = document.getElementById("cbiMapStage").getBoundingClientRect();
+    let left = x - st.left + 14, top = y - st.top + 14;
+    if (left + tip.offsetWidth > st.width - 6) left = x - st.left - tip.offsetWidth - 12;
+    if (top + tip.offsetHeight > st.height - 6) top = y - st.top - tip.offsetHeight - 12;
+    tip.style.left = Math.max(4, left) + "px"; tip.style.top = Math.max(4, top) + "px";
+  }
+  function onHover(id, e) {
+    if (S.hover !== id) { S.hover = id; redraw(false); }
+    if (e && id) showTip(id, e.clientX, e.clientY); else showTip(null);
+  }
+  function redraw(fromBase) {
+    if (S.mode === "2d") paint2d(); else { beginAnim(!!fromBase); draw3d(); }
+  }
+  function select(id) {
+    S.selected = (id && S.selected === id) ? null : id;
+    refreshPeers();
+    renderCard();
+    redraw(false);
+  }
+  function profileHref(r) {
+    if (!r) return "#";
+    return isMarket() ? "#market/" + r.id : "#metro/" + (typeof METRO_SLUG !== "undefined" && METRO_SLUG[r.id] ? METRO_SLUG[r.id] : r.id);
+  }
+  function openProfile(id) {
+    const r = S.rows.get(id); if (!r) return;
+    if (typeof openMetroDetail === "function") openMetroDetail(r.name);
+  }
+  function renderCard() {
+    const card = document.getElementById("cbiMapCard"); if (!card) return;
+    const r = S.selected ? S.rows.get(S.selected) : null;
+    if (!r) {
+      card.innerHTML = `<p class="cbimap-card-empty">${S.mode === "3d" ? "Point to" : "Point to or tap"} ${isMarket() ? "a market" : "a metro"} to see its scores. ${"ontouchstart" in window ? "Tap" : "Click"} to select it and open its profile.</p>`;
+      return;
+    }
+    const n = scoredCount(S.rows);
+    if (r.cbi === null) { card.innerHTML = `<h3>${esc(r.name)}</h3><p class="cbimap-card-empty">Not scored.</p>`; return; }
+    card.innerHTML = `<h3>${esc(r.name)}</h3>
+      <dl>
+        <div><dt>Composite CBI</dt><dd>${fmt(r.cbi)}</dd></div>
+        <div><dt>National rank</dt><dd>#${r.rank} <span style="font-weight:400;color:#5E5E5E">of ${n}</span></dd></div>
+        <div><dt>${esc(r.region)} rank</dt><dd>#${r.rr}</dd></div>
+        <div><dt>Foundations</dt><dd>${fmt(r.f)}</dd></div>
+        <div><dt>Agents</dt><dd>${fmt(r.a)}</dd></div>
+        <div><dt>Outcomes</dt><dd>${fmt(r.o)}</dd></div>
+      </dl>
+      <a href="${esc(profileHref(r))}" data-open="${esc(r.id)}">Open the ${noun()} profile &rarr;</a>` + peersHtml(r);
+    const a = card.querySelector("a[data-open]");
+    a.addEventListener("click", e => { e.preventDefault(); openProfile(r.id); });
+    card.querySelectorAll("button[data-peer]").forEach(b => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-peer");
+      S.selected = id; refreshPeers(); renderCard(); redraw(false);
+      document.getElementById("cbiMapStage").scrollIntoView({ block: "nearest", behavior: REDUCED() ? "auto" : "smooth" });
+    }));
+  }
+  function peersHtml(r) {
+    const peers = peersOf(r.id);
+    if (!peers.length) return "";
+    const rp = r.region === "Territory" ? "its region" : "the " + r.region;
+    return `<div class="cbimap-peers"><p class="cbimap-peers-title">Peers: nearest ${esc(r.region)} ranks</p>
+      <p class="cbimap-peers-why">The same peers as the Peer Comparison on the ${noun()} profile: ${plural()} in ${esc(rp)} ranked just above and just below ${esc(r.name)}. Arcs link them on the map; in 3D they rise with it. Select a peer to move the focus to it.</p>
+      <ul>${peers.map(p => `<li><button type="button" data-peer="${esc(p.m.id)}">${esc(p.m.name)}</button><span class="v">${fmt(p.m.cbi)} &middot; #${p.m.rank} <span style="color:#5E5E5E">(${esc(r.region)} #${p.m.rr})</span></span></li>`).join("")}</ul></div>`;
+  }
+  function renderLegend() {
+    const el = document.getElementById("cbiMapLegend"); if (!el) return;
+    const br = S.breaks.map(b => Math.round(b * 10) / 10);
+    const items = SCALE.map((c, i) => {
+      let lab;
+      if (i === 0) lab = `Under ${br[0].toFixed(1)}`;
+      else if (i === SCALE.length - 1) lab = `${br[br.length - 1].toFixed(1)} and above`;
+      else lab = `${br[i - 1].toFixed(1)} to ${br[i].toFixed(1)}`;
+      return `<span class="cbimap-legend-item"><span class="cbimap-sw" style="background:${c}"></span>${lab}</span>`;
+    });
+    const anyNoData = [...S.rows.values()].some(r => r.cbi === null);
+    if (anyNoData) items.push(`<span class="cbimap-legend-item"><span class="cbimap-sw" style="background:${NO_DATA}"></span>Not scored</span>`);
+    if (!isMarket()) items.push(`<span class="cbimap-legend-item"><span class="cbimap-sw" style="background:${LAND}"></span>Outside metropolitan areas</span>`);
+    el.innerHTML = `<div class="cbimap-legend-title">${esc(measureLabel().replace(/^./, c => c.toUpperCase()))}${S.mode === "3d" ? ", color" : ""}</div><div class="cbimap-legend-row">${items.join("")}</div>` +
+      (S.band !== "all" ? `<div class="cbimap-bandnote"><strong>${esc(bandLabel())}</strong>: ${bandSet() ? bandSet().size : 0} ${plural()} highlighted${S.mode === "3d" ? " and raised; the others drop to the base" : ", the others dimmed"}.</div>` : "") +
+      (S.mode === "3d" ? `<div style="margin-top:6px;color:#5E5E5E">Height shows ${S.height === "rank" ? "national rank: a better rank stands taller" : "the " + esc(S.measure === "cbi" ? "composite" : MEASURES.find(m => m.key === S.measure).label) + " score: a higher score stands taller"}.</div>` : "");
+  }
+  function renderText() {
+    const intro = document.getElementById("cbiMapIntro");
+    if (intro) intro.innerHTML = isMarket()
+      ? `The Markets give full coverage of U.S. territory: every U.S. county and county equivalent belongs to exactly one Market, including places outside the 387 metros. Each of the 720 Marketplace markets is shaded by its score. Switch the color to a pillar to see where Economic Foundations, Economic Agents, and Desired Outcomes are strongest. Use View by, above, to switch between markets and metros.`
+      : `Each of the 387 metropolitan areas is shaded by its score; land outside metro areas is shown in gray. Switch the color to a pillar to see where Economic Foundations, Economic Agents, and Desired Outcomes are strongest. Use View by, above, to switch between metros and markets.`;
+    const note = document.getElementById("cbiMapNote");
+    if (note) note.textContent = (isMarket()
+      ? "Unlike the metro view, which shows only metropolitan areas and leaves the land between them blank, the Market view covers all U.S. territory. Market boundaries are the Accel Marketplace markets, built from whole counties. Alaska, Hawaii, and Puerto Rico are shown as insets. American Samoa, Guam, the Northern Mariana Islands, and the U.S. Virgin Islands are not scored and are not drawn. "
+      : "Metro boundaries follow the U.S. Office of Management and Budget metropolitan statistical area delineations (July 2023). Alaska and Hawaii metros are shown as insets. ")
+      + "Colors group scores into seven equal-count classes, so each shade covers about the same number of areas. "
+      + (S.mode === "3d" ? "In the 3D view, each outline is raised to a height set by its score or rank. A selected area, or a focused region, is raised further." : "");
+    const list = document.getElementById("cbiMapFindList");
+    if (list) list.innerHTML = [...S.rows.values()].filter(r => geoSet()[r.id]).sort((a, b) => a.name.localeCompare(b.name)).map(r => `<option value="${esc(r.name)}"></option>`).join("");
+  }
+
+  function renderAll() {
+    if (!S.built) return;
+    refreshRows();
+    if (S.selected && !S.rows.has(S.selected)) S.selected = null;
+    if (S.selected && !geoSet()[S.selected]) S.selected = null;
+    computeBreaks();
+    const d2 = document.getElementById("cbiMap2d"), d3 = document.getElementById("cbiMap3d");
+    d2.hidden = S.mode !== "2d"; d3.hidden = S.mode !== "3d";
+    document.getElementById("cbiMapHeightCtl").hidden = S.mode !== "3d";
+    refreshPeers();
+    if (S.mode === "2d") paint2d(); else { beginAnim(S.riseFromBase); S.riseFromBase = false; draw3d(); }
+    renderLegend(); renderCard(); renderText();
+  }
+
+  function bindControls() {
+    document.querySelectorAll("#cbiMapMeasure button").forEach(b => b.addEventListener("click", () => {
+      S.measure = b.getAttribute("data-measure");
+      document.querySelectorAll("#cbiMapMeasure button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      renderAll();
+    }));
+    document.querySelectorAll("#cbiMapMode button").forEach(b => b.addEventListener("click", () => {
+      const next = b.getAttribute("data-mode");
+      if (next === S.mode) return;
+      S.mode = next;
+      if (next === "3d") S.riseFromBase = true;
+      document.querySelectorAll("#cbiMapMode button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      renderAll();
+    }));
+    document.querySelectorAll("#cbiMapHeight button").forEach(b => b.addEventListener("click", () => {
+      S.height = b.getAttribute("data-height");
+      document.querySelectorAll("#cbiMapHeight button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      renderAll();
+    }));
+    document.getElementById("cbiMapRegion").addEventListener("change", e => { S.region = e.target.value; renderAll(); });
+    document.getElementById("cbiMapBand").addEventListener("change", e => { S.band = e.target.value; renderAll(); });
+    const find = document.getElementById("cbiMapFind");
+    find.addEventListener("change", () => {
+      const v = find.value.trim().toLowerCase();
+      const hit = [...S.rows.values()].find(r => r.name.toLowerCase() === v);
+      if (hit) { S.selected = hit.id; refreshPeers(); renderCard(); redraw(false); }
+    });
+    // 3D pointer
+    const cv = document.getElementById("cbiMap3d");
+    let downAt = null;
+    cv.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const rc = cv.getBoundingClientRect();
+      const id = hit3d(e.clientX - rc.left, e.clientY - rc.top, rc.width);
+      cv.style.cursor = id ? "pointer" : "default";
+      onHover(id, e);
+    });
+    cv.addEventListener("pointerleave", () => onHover(null));
+    cv.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+    cv.addEventListener("pointerup", e => {
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) { downAt = null; return; }
+      downAt = null;
+      const rc = cv.getBoundingClientRect();
+      const id = hit3d(e.clientX - rc.left, e.clientY - rc.top, rc.width);
+      select(id);
+    });
+    window.addEventListener("resize", () => { if (S.mode === "3d") draw3d(); });
+  }
+
+  // Perspective changes rebuild MODEL; re-render the map afterwards.
+  function hookPerspective() {
+    if (typeof setPerspective !== "function" || setPerspective.__maps) return;
+    const prev = setPerspective;
+    const w = function () { const r = prev.apply(this, arguments); try { if (S.built) { S.hover = null; S.selected = null; if (S.mode === "3d") S.riseFromBase = true; renderAll(); } renderLocator(); } catch (e) { console.error(e); } return r; };
+    w.__maps = true; setPerspective = w; window.setPerspective = w;
+  }
+
+  // ======================================================================
+  // Profile locator
+  // ======================================================================
+  function currentArea() { try { return typeof currentDetailArea === "function" ? currentDetailArea() : null; } catch (e) { return null; } }
+  function renderLocator() {
+    const body = document.getElementById("detailBody");
+    if (!body || !S.geo) return;
+    const old = document.getElementById("profileLocator"); if (old) old.remove();
+    const pd = document.getElementById("page-detail");
+    const m = currentArea(); if (!m) return;
+    const id = String(m.cbsa); const g = geoSet(); const f = g[id];
+    const rows = modelRows();
+    const wrap = document.createElement("div");
+    wrap.id = "profileLocator"; wrap.className = "bg-white border border-accel-border p-6";
+    const kindNoun = noun();
+    if (!f) {
+      wrap.innerHTML = `<h2 class="font-serif text-xl font-bold text-accel-navy mb-2">Location and Neighbors</h2><p class="text-sm text-accel-muted">A locator map is not available for this ${kindNoun}.</p>`;
+    } else {
+      // gather neighbors: touching, plus nearest if few
+      let nbs = (f.nb || []).filter(x => g[x]);
+      (f.near || []).forEach(x => { if (nbs.length < 4 && g[x] && !nbs.includes(x)) nbs.push(x); });
+      // view box around area + neighbors
+      let [x0, y0, x1, y1] = f.b;
+      nbs.forEach(n => { const b = g[n].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
+      // limit extent so a huge neighbor doesn't shrink the focus
+      const fb = f.b; const fw = Math.max(fb[2] - fb[0], 6), fh = Math.max(fb[3] - fb[1], 6);
+      const maxW = fw * 3.2, maxH = fh * 3.2;
+      const cx = (fb[0] + fb[2]) / 2, cy = (fb[1] + fb[3]) / 2;
+      if (x1 - x0 > maxW) { x0 = cx - maxW / 2; x1 = cx + maxW / 2; }
+      if (y1 - y0 > maxH) { y0 = cy - maxH / 2; y1 = cy + maxH / 2; }
+      let vw = x1 - x0, vh = y1 - y0; const pad = Math.max(vw, vh) * 0.06;
+      x0 -= pad; y0 -= pad; vw += 2 * pad; vh += 2 * pad;
+      // keep aspect near 4:3
+      const target = 4 / 3;
+      if (vw / vh < target) { const nw = vh * target; x0 -= (nw - vw) / 2; vw = nw; } else { const nh = vw / target; y0 -= (nh - vh) / 2; vh = nh; }
+      // color classes based on composite across the cohort
+      const vals = []; rows.forEach(r => { if (g[r.id]) vals.push(r.cbi); });
+      const br = quantileBreaks(vals, SCALE.length);
+      const col = r => (!r || r.cbi === null) ? NO_DATA : SCALE[classOf(r.cbi, br)];
+      const inView = [];
+      Object.entries(g).forEach(([k, gg]) => {
+        if (["60", "66", "69", "78"].includes(gg.st)) return;
+        const b = gg.b; if (b[2] < x0 || b[0] > x0 + vw || b[3] < y0 || b[1] > y0 + vh) return;
+        inView.push(k);
+      });
+      const fs = Math.max(vw, vh) / 42;
+      const sw = Math.max(vw, vh) / 600;
+      let svg = `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="Locator map of ${esc(m.name)} and neighboring ${plural()}, shaded by composite score">`;
+      Object.entries(S.geo.states).forEach(([st, d]) => { svg += `<path d="${d}" fill="${LAND}"/>`; });
+      inView.forEach(k => {
+        const r = rows.get(k); const self = k === id;
+        svg += `<path class="cbiloc-area" data-id="${esc(k)}" d="${g[k].d}" fill="${col(r)}" fill-rule="evenodd" stroke="${self ? "#00072E" : "#FFFFFF"}" stroke-width="${self ? sw * 3 : sw * 1.2}"/>`;
+      });
+      Object.entries(S.geo.states).forEach(([st, d]) => { svg += `<path d="${d}" fill="none" stroke="#9AA4B5" stroke-width="${sw * 1.1}" pointer-events="none"/>`; });
+      // focus outline on top
+      svg += `<path d="${f.d}" fill="none" stroke="#00072E" stroke-width="${sw * 3}" pointer-events="none"/>`;
+      // labels: focus + neighbors
+      const lab = (k, bold) => {
+        const gg = g[k]; const r = rows.get(k); if (!r) return "";
+        const [lx, ly] = gg.c;
+        if (lx < x0 || lx > x0 + vw || ly < y0 || ly > y0 + vh) return "";
+        const short = r.name.replace(/, [A-Z\-]{2,}$/, "");
+        const t = `${short}${r.cbi !== null ? " " + r.cbi.toFixed(1) : ""}`;
+        return `<text class="cbiloc-label" data-k="${esc(k)}" data-self="${bold ? 1 : 0}" x="${lx}" y="${ly}" font-size="${(bold ? fs * 1.05 : fs * 0.85).toFixed(2)}" font-weight="${bold ? 700 : 600}" text-anchor="middle" fill="${SCALE.indexOf(col(r)) >= 4 ? "#FFFFFF" : "#00072E"}" stroke="${SCALE.indexOf(col(r)) >= 4 ? "#00072E" : "#FFFFFF"}" stroke-width="${(fs * 0.28).toFixed(2)}" paint-order="stroke" pointer-events="none" font-family="Open Sans, sans-serif">${esc(t)}</text>`;
+      };
+      locatorLabelJob = () => placeLocatorLabels(wrap.querySelector("svg"), g, [x0, y0, vw, vh], fs);
+      const narrow = (document.getElementById("detailBody") || document.body).clientWidth < 640;
+      if (!narrow) nbs.forEach(n => { svg += lab(n, false); });
+      svg += lab(id, true);
+      svg += `</svg>`;
+      // side text
+      const me = rows.get(id);
+      const nbRows = nbs.map(n => rows.get(n)).filter(Boolean);
+      const scoredNb = nbRows.filter(r => r.cbi !== null);
+      let story = "";
+      if (me && me.cbi !== null && scoredNb.length) {
+        const higher = scoredNb.filter(r => r.cbi > me.cbi).length;
+        const best = scoredNb.slice().sort((a, b) => b.cbi - a.cbi)[0];
+        const avg = scoredNb.reduce((s, r) => s + r.cbi, 0) / scoredNb.length;
+        story = `${esc(m.name)} scores ${me.cbi.toFixed(1)}, compared with an average of ${avg.toFixed(1)} for the ${scoredNb.length} neighboring ${scoredNb.length === 1 ? kindNoun : plural()} shown. ` +
+          (higher === 0 ? `It scores higher than all of them.` : `${higher} of them score${higher === 1 ? "s" : ""} higher, led by ${esc(best.name)} at ${best.cbi.toFixed(1)}.`);
+      } else if (me && me.cbi === null) {
+        story = `${esc(m.name)} is not scored. Neighboring ${plural()} are shaded by their composite scores.`;
+      }
+      const listItems = [me].concat(nbRows.slice().sort((a, b) => (a.cbi === null) - (b.cbi === null) || b.cbi - a.cbi)).filter(Boolean).map(r =>
+        `<li>${r.id === id ? `<span class="cbiloc-self">${esc(r.name)} (this ${kindNoun})</span>` : `<button type="button" data-go="${esc(r.id)}">${esc(r.name)}</button>`}<span class="v">${r.cbi === null ? "Not scored" : r.cbi.toFixed(1) + " &middot; #" + r.rank}</span></li>`).join("");
+      wrap.innerHTML = `<h2 class="font-serif text-xl font-bold text-accel-navy mb-1">Location and Neighbors</h2>
+        <p class="text-xs text-accel-muted mb-4">The ${kindNoun} boundary is outlined in dark navy. Neighboring ${plural()} are shaded by composite CBI score.</p>
+        <div class="cbiloc"><div>${svg}</div><div class="cbiloc-side">${story ? `<p>${story}</p>` : ""}<ul class="cbiloc-list">${listItems}</ul>
+        <div class="cbimap-legend" style="margin-top:10px"><div class="cbimap-legend-row">${SCALE.map((c, i) => `<span class="cbimap-legend-item"><span class="cbimap-sw" style="background:${c}"></span>${i === 0 ? "Lower" : i === SCALE.length - 1 ? "Higher" : ""}</span>`).filter((x, i) => i === 0 || i === SCALE.length - 1).join("")}</div></div></div></div>`;
+      wrap.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { const r = rows.get(b.getAttribute("data-go")); if (r && typeof openMetroDetail === "function") openMetroDetail(r.name); }));
+      wrap.querySelectorAll("path.cbiloc-area").forEach(p => p.addEventListener("click", () => { const r = rows.get(p.getAttribute("data-id")); if (r && r.id !== id && typeof openMetroDetail === "function") openMetroDetail(r.name); }));
+    }
+    // place after the insights block when present, otherwise after the crosswalk or the score cards
+    const ins = document.getElementById("profileInsights");
+    const xw = document.getElementById("crosswalkBlock");
+    const anchor = (ins && ins.parentElement === body) ? ins : (xw && xw.parentElement === body) ? xw : body.children[0];
+    if (anchor && anchor.nextSibling) body.insertBefore(wrap, anchor.nextSibling); else body.appendChild(wrap);
+    if (locatorLabelJob) { try { locatorLabelJob(); } catch (e) { console.error("locator labels", e); } locatorLabelJob = null; }
+  }
+  // Collision-aware label placement for the locator map: the focused area keeps its label; each neighbor
+  // label tries its centroid, then positions above, below, left and right of it, and is hidden if none fit.
+  // Every neighbor stays in the side list.
+  function placeLocatorLabels(svg, g, vb, fs) {
+    if (!svg) return;
+    const [vx, vy, vw, vh] = vb;
+    const labels = [...svg.querySelectorAll("text.cbiloc-label")];
+    const placed = [];
+    const pad = fs * 0.18;
+    const hits = (a, b) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+    const boxOf = el => { const b = el.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+    const self = labels.filter(t => t.getAttribute("data-self") === "1");
+    self.forEach(t => placed.push(boxOf(t)));
+    const others = labels.filter(t => t.getAttribute("data-self") !== "1");
+    // larger neighbors first so they get the best spots
+    others.sort((a, b) => (g[b.getAttribute("data-k")].a || 0) - (g[a.getAttribute("data-k")].a || 0));
+    for (const t of others) {
+      const k = t.getAttribute("data-k"); const bb = g[k].b;
+      const cx = +t.getAttribute("x"), cy = +t.getAttribute("y");
+      const b0 = boxOf(t); const w = b0.w, h = b0.h;
+      const gap = fs * 0.35;
+      const cands = [[cx, cy]];
+      const dys = [-(h + gap), h + gap, -(2 * h + gap), 2 * h + gap];
+      for (const dy of dys) cands.push([cx, cy + dy]);
+      cands.push([bb[0] - gap - w / 2, cy], [bb[2] + gap + w / 2, cy]);
+      cands.push([bb[0] - gap - w / 2, cy - h], [bb[2] + gap + w / 2, cy - h], [bb[0] - gap - w / 2, cy + h], [bb[2] + gap + w / 2, cy + h]);
+      cands.push([cx - w * 0.6, cy - h - gap], [cx + w * 0.6, cy - h - gap], [cx - w * 0.6, cy + h + gap], [cx + w * 0.6, cy + h + gap]);
+      let done = false;
+      for (const [x, y] of cands) {
+        t.setAttribute("x", x.toFixed(2)); t.setAttribute("y", y.toFixed(2));
+        const b = boxOf(t);
+        if (b.x < vx || b.y < vy || b.x + b.w > vx + vw || b.y + b.h > vy + vh) continue;
+        if (placed.some(p => hits(b, p))) continue;
+        placed.push(b); done = true; break;
+      }
+      if (!done) t.remove();
+      else if (Math.abs(+t.getAttribute("x") - cx) > 0.01 || Math.abs(+t.getAttribute("y") - cy) > 0.01) {
+        // moved label: thin leader from the neighbor's centroid to the label edge
+        const lx = +t.getAttribute("x"), ly = +t.getAttribute("y");
+        const line = document.createElementNS(SVGNS, "line");
+        line.setAttribute("x1", cx); line.setAttribute("y1", cy); line.setAttribute("x2", lx); line.setAttribute("y2", ly - h * 0.3);
+        line.setAttribute("stroke", "#5E5E5E"); line.setAttribute("stroke-width", (fs * 0.08).toFixed(2)); line.setAttribute("pointer-events", "none");
+        svg.insertBefore(line, t);
+      }
+    }
+  }
+
+  let locatorLabelJob = null;
+  function hookDetail() {
+    if (typeof openMetroDetail !== "function" || openMetroDetail.__locator) return;
+    const prev = openMetroDetail;
+    const w = function () { const r = prev.apply(this, arguments); if (S.geo) { try { renderLocator(); } catch (e) { console.error("locator", e); } } else loadGeo().then(g => { S.geo = g; renderLocator(); }); return r; };
+    w.__locator = true; w.__insights = prev.__insights;
+    openMetroDetail = w; window.openMetroDetail = w;
+  }
+
+  // ======================================================================
+  async function init() {
+    addCss(); insertSection();
+    hookPerspective(); hookDetail();
+    // load geometry when the section approaches the viewport, or right away if a profile is open
+    const sec = document.getElementById("cbiMapSection");
+    const start = async () => {
+      if (S.built) return;
+      try { S.geo = await loadGeo(); } catch (e) { const l = document.getElementById("cbiMapLoading"); if (l) l.textContent = "The map could not be loaded."; return; }
+      build2d(); bindControls(); S.built = true;
+      const l = document.getElementById("cbiMapLoading"); if (l) l.remove();
+      renderAll();
+      const pd = document.getElementById("page-detail");
+      if (pd && !pd.classList.contains("hidden")) renderLocator();
+    };
+    if (location.hash.startsWith("#metro/") || location.hash.startsWith("#market/")) start();
+    if ("IntersectionObserver" in window && sec) {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: "600px" });
+      io.observe(sec);
+    } else start();
+    // profile pages may open later
+    document.addEventListener("DOMContentLoaded", () => { hookDetail(); hookPerspective(); });
+    setTimeout(() => { hookDetail(); hookPerspective(); }, 0);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  window.CBIMaps = { state: S, renderAll, renderLocator, select: id => { S.selected = id; refreshPeers(); renderCard(); redraw(false); },
+    peersOf, beginAnim, heights: () => new Map(anim.h), lifts: () => new Map(anim.lift), bandSet };
+})();
