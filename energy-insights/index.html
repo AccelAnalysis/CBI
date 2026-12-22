@@ -60,6 +60,7 @@
     .seg button { min-height: 38px; border-radius: 7px; padding: 0 12px; font-size: 12px; font-weight: 600; transition: background-color 160ms ease, color 160ms ease; }
     .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   </style>
+  <script src="/assets/cbi-analytics.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col bg-white text-accel-ink">
 
@@ -620,6 +621,7 @@
           item: "CBI Updates Subscription (2027.2) [Source: Energy Insights]",
           page: location.href
         };
+        if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe", { source: "energy_insights" });
         fetch(ENDPOINT, {
           method: "POST", mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },

@@ -959,6 +959,7 @@
     }
     @media print { #perspectiveBar { position: static !important; box-shadow: none !important; } }
   </style>
+  <script src="assets/cbi-analytics.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col bg-accel-paper text-accel-ink">
 
@@ -3239,6 +3240,7 @@
       const payload = { name: data.name, email: data.email, organization: data.organization, item: itemLabel, page: location.href };
       // Send first, then start the download. A slow or failed endpoint never holds the visitor for
       // more than SEND_TIMEOUT_MS, and a valid submission always proceeds.
+      if (typeof window.cbiTrack === "function") { window.cbiTrack("cbi_download", { item_type: action.kind, item_name: action.item }); if (subChecked) window.cbiTrack("cbi_subscribe", { source: "pdf_gate_checkbox" }); }
       sendSubmission(payload).then(() => {
         saveSubmission({ name: data.name, email: data.email, organization: data.organization, submittedAt: new Date().toISOString() });
         syncUnlockClass();
@@ -3621,6 +3623,7 @@
       if (bad) { bad.focus(); return; }
       if (hpEl && hpEl.value) { status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report."; status.classList.remove("hidden"); form.reset(); return; }
       sending = true; btn.disabled = true; btn.textContent = "Submitting…";
+      if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe", { source: "main_site" });
       const payload = { name: name, email: email, organization: org, item: "CBI Updates Subscription (2027.2)", page: location.href };
       fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), keepalive: true })
         .catch(() => {})
