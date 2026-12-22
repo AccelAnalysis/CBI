@@ -930,6 +930,34 @@
     @media (prefers-reduced-motion: reduce) {
       .mp-ad::before { animation: none; opacity: 1; background: linear-gradient(115deg, #DCE8FF 0%, #E9ECF0 48%, #F7EBD2 100%); }
     }
+    /* ===== Sticky "View by" switch: follows the scroll, pinned just below the sticky header ===== */
+    #perspectiveBar {
+      position: -webkit-sticky; position: sticky;
+      top: var(--cbi-header-h, 65px);
+      z-index: 30;
+      background: #FFFFFF;
+      transition: box-shadow 160ms ease;
+    }
+    #perspectiveBar.is-stuck { box-shadow: 0 6px 16px -10px rgba(0,7,46,0.35); }
+    /* Overview hero buttons and model scope now sit below the switch, outside the sticky bar */
+    .overview-hero-controls { display: block; background: #FFFFFF; padding-top: 4px; }
+    #overviewHeroControls + .band { border-top: 1px solid var(--aa-line); }
+    #perspectiveBar #perspectiveLabel { white-space: nowrap; }
+    .scroll-mt-28 { scroll-margin-top: calc(var(--cbi-header-h, 65px) + var(--cbi-bar-h, 75px) + 16px) !important; }
+    @media (max-width: 639px) {
+      /* Compact on phones: label and switch on one row, smaller switch */
+      #perspectiveBar > div:first-child { flex-direction: row !important; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; flex-wrap: wrap; }
+      #perspectiveBar #perspectiveLabel { font-size: 0.8125rem; flex: 0 0 auto; }
+      #perspectiveBar .seg { flex: 1 1 auto; display: flex; width: auto; min-width: 0; }
+      #perspectiveBar .seg button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; font-size: 0.8125rem !important; white-space: nowrap; }
+      /* The markets PDF note would triple the pinned bar height on phones; it stays available in Documents */
+      #perspectiveBar #marketsDocNote { display: none !important; }
+    }
+    @media (max-width: 429px) {
+      #perspectiveBar #perspectiveLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      #perspectiveBar > div:first-child { position: relative; }
+    }
+    @media print { #perspectiveBar { position: static !important; box-shadow: none !important; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-accel-paper text-accel-ink">
@@ -990,13 +1018,6 @@
       <p id="marketsDocNote" class="hidden text-xs text-accel-muted">The 720 markets are explained in <button type="button" onclick="navigateTo('documents')" class="text-accel-link underline font-semibold">Accel Marketplace: The 720 Markets</button> (PDF, in Documents).</p>
     </div>
 
-      <div id="overviewHeroControls" class="overview-hero-controls">
-        <div class="hero-actions flex flex-wrap gap-3">
-          <button type="button" onclick="navigateTo('hub')" class="hero-btn hero-btn-primary" id="heroExplorerLink">Interactive explorer &amp; metro comparison &rarr;</button>
-          <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-secondary" id="heroDirectoryLink">387-metro directory &rarr;</button>
-        </div>
-        <p class="hero-scope mt-4 text-accel-subtle"><span class="font-semibold text-accel-ink">Model scope:</span> <span id="heroModelScope">36 rate metrics &bull; 4 Census regions &bull; 387 MSAs</span></p>
-      </div>
   </div>
 
   <main class="flex-1">
@@ -1052,6 +1073,13 @@
 
       <!-- The view-by switch is moved here, below the hero, while the overview is shown -->
       <div id="segBarSlotOverview"></div>
+      <div id="overviewHeroControls" class="overview-hero-controls">
+        <div class="hero-actions flex flex-wrap gap-3">
+          <button type="button" onclick="navigateTo('hub')" class="hero-btn hero-btn-primary" id="heroExplorerLink">Interactive explorer &amp; metro comparison &rarr;</button>
+          <button type="button" onclick="navigateTo('metros')" class="hero-btn hero-btn-secondary" id="heroDirectoryLink">387-metro directory &rarr;</button>
+        </div>
+        <p class="hero-scope mt-4 text-accel-subtle"><span class="font-semibold text-accel-ink">Model scope:</span> <span id="heroModelScope">36 rate metrics &bull; 4 Census regions &bull; 387 MSAs</span></p>
+      </div>
 
       <!-- Why the Regional CBI Matters: context and pillar visualization -->
       <section class="band band-white" id="whyCbi" aria-labelledby="whyCbiTitle">
@@ -3484,4 +3512,36 @@
   <script src="assets/profile-insights.js"></script>
   <script src="assets/maps/cbi-maps.js" defer></script>
   <script src="assets/report-context.js"></script>
+
+  <script>
+  // ===== Sticky "View by" switch (2026-12-21) =====
+  // Pins the switch just below the sticky header. On the overview the switch still starts below the hero
+  // and pins once it reaches the header; elsewhere it starts under the header and stays pinned.
+  (function () {
+    const root = document.documentElement;
+    const header = document.querySelector("header");
+    const bar = document.getElementById("perspectiveBar");
+    if (!header || !bar) return;
+    let ticking = false;
+    function measure() {
+      root.style.setProperty("--cbi-header-h", Math.round(header.getBoundingClientRect().height) + "px");
+      root.style.setProperty("--cbi-bar-h", Math.round(bar.getBoundingClientRect().height) + "px");
+      update();
+    }
+    function update() {
+      ticking = false;
+      const top = parseFloat(getComputedStyle(bar).top) || 0;
+      const stuck = bar.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0;
+      bar.classList.toggle("is-stuck", stuck);
+    }
+    function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", measure);
+    window.addEventListener("hashchange", () => setTimeout(measure, 0));
+    document.addEventListener("click", () => setTimeout(measure, 0), true);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(measure); ro.observe(header); ro.observe(bar); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", measure); else measure();
+    window.addEventListener("load", measure);
+  })();
+  </script>
 </body></html>
