@@ -422,39 +422,13 @@
 
   // Inset labels sit centered under each inset (Alaska and Hawaii were moved down and left for separation).
   const INSET_LABELS = [["Alaska", 125, 547, "middle"], ["Hawaii", 291, 545, "middle"], ["Puerto Rico", 772, 604, "start"]];
-  // ---------- peers (same rule as the profile "Peer Comparison" in profile-insights.js) ----------
+  // ---------- peers (same definition as the profile "Peer Comparison" and the explorer comparison) ----------
+  // The three areas with the most similar population and characteristics, from assets/peers.js. Rank is not used.
   function peersOf(id) {
     const m = S.rows.get(id);
-    if (!m || m.cbi === null || m.rr === null || m.rr === undefined) return [];
-    const reg = [...S.rows.values()].filter(x => x.cbi !== null && x.region === m.region && x.id !== m.id);
-    const byClose = (a, b) => Math.abs(a.rank - m.rank) - Math.abs(b.rank - m.rank) || a.name.localeCompare(b.name);
-    const tied = reg.filter(x => x.rr === m.rr).sort(byClose);
-    const aboveAll = reg.filter(x => x.rr < m.rr);
-    const belowAll = reg.filter(x => x.rr > m.rr);
-    const groupsAbove = [...new Set(aboveAll.map(x => x.rr))].sort((a, b) => b - a);
-    const groupsBelow = [...new Set(belowAll.map(x => x.rr))].sort((a, b) => a - b);
-    const grp = (list, r) => list.filter(x => x.rr === r).sort(byClose);
-    const peers = [];
-    const push = (x, rel) => { if (x && peers.length < 3 && !peers.some(p => p.m.id === x.id)) peers.push({ m: x, rel }); };
-    const isTop = groupsAbove.length === 0, isBottom = groupsBelow.length === 0;
-    if (isTop) {
-      for (const r of groupsBelow) { for (const x of grp(belowAll, r)) push(x, "below"); if (peers.length >= 3) break; }
-    } else if (isBottom) {
-      for (const r of groupsAbove) { for (const x of grp(aboveAll, r)) push(x, "above"); if (peers.length >= 3) break; }
-    } else {
-      push(grp(aboveAll, groupsAbove[0])[0], "above");
-      push(grp(belowAll, groupsBelow[0])[0], "below");
-      if (tied.length) push(tied[0], "tied");
-      const fill = [];
-      if (groupsAbove[1] !== undefined) fill.push(...grp(aboveAll, groupsAbove[1]).map(x => ({ x, rel: "above" })));
-      if (groupsBelow[1] !== undefined) fill.push(...grp(belowAll, groupsBelow[1]).map(x => ({ x, rel: "below" })));
-      fill.push(...grp(aboveAll, groupsAbove[0]).slice(1).map(x => ({ x, rel: "above" })));
-      fill.push(...grp(belowAll, groupsBelow[0]).slice(1).map(x => ({ x, rel: "below" })));
-      fill.push(...tied.slice(1).map(x => ({ x, rel: "tied" })));
-      for (const f of fill) { if (peers.length >= 3) break; push(f.x, f.rel); }
-    }
-    peers.sort((a, b) => a.m.rr - b.m.rr || a.m.name.localeCompare(b.m.name));
-    return peers;
+    if (!m || m.cbi === null) return [];
+    const table = (window.CBI_PEERS || {})[isMarket() ? "market" : "metro"] || {};
+    return (table[String(id)] || []).map(pid => S.rows.get(String(pid))).filter(x => x && x.cbi !== null).slice(0, 3).map(x => ({ m: x }));
   }
   function refreshPeers() { S.peers = S.selected ? peersOf(S.selected).map(p => p.m.id) : []; S.arcT0 = performance.now(); }
   const isPeer = id => !!S.selected && S.peers.includes(id);
@@ -955,10 +929,10 @@
       const ahead = diffs.filter(x => x.d > 0).length, behind = diffs.filter(x => x.d < 0).length;
       const list = peers.map(p => `${esc(p.m.name)} (${fmt(p.m.cbi)})`).join(", ");
       let ps;
-      if (behind === 0 && ahead > 0) ps = `It scores above all ${peers.length} of its regional peers`;
-      else if (ahead === 0 && behind > 0) ps = `It scores below all ${peers.length} of its regional peers`;
-      else if (ahead === 0 && behind === 0) ps = `It ties all ${peers.length} of its regional peers`;
-      else ps = `It scores above ${ahead} of its ${peers.length} regional peers and below ${behind}`;
+      if (behind === 0 && ahead > 0) ps = `It scores above all ${peers.length} of its peers`;
+      else if (ahead === 0 && behind > 0) ps = `It scores below all ${peers.length} of its peers`;
+      else if (ahead === 0 && behind === 0) ps = `It ties all ${peers.length} of its peers`;
+      else ps = `It scores above ${ahead} of its ${peers.length} peers and below ${behind}`;
       const near = peers.slice().sort((a, b) => Math.abs(a.m.cbi - r.cbi) - Math.abs(b.m.cbi - r.cbi))[0];
       const gap = Math.abs(near.m.cbi - r.cbi);
       ps += `: ${list}.`;
@@ -1034,7 +1008,7 @@
     }
     const tap = "ontouchstart" in window ? "Tap" : "Click";
     const head = '<div class="cbimap-lead-head"><h3>' + (band ? esc(bandLabel()) : (inRegion ? esc(S.region) + " " : "National ") + (bottom ? "lowest" : "leaders") + " and regional comparison") + '</h3>' +
-      '<p class="cbimap-lead-hint">' + tap + " a " + noun() + " on the map, or a row below, to compare it with its regional peers.</p></div>";
+      '<p class="cbimap-lead-hint">' + tap + " a " + noun() + " on the map, or a row below, to compare it with its peers.</p></div>";
     return bandNoteHtml() + head + '<div class="cbimap-lead-grid">' + left + right + '</div>';
   }
   function renderCard() {
@@ -1113,7 +1087,7 @@
   function peersHtml(r) {
     const peers = peersOf(r.id);
     if (!peers.length) return "";
-    return `<div class="cbimap-peers"><p class="cbimap-peers-title">Peers: nearest ${esc(r.region)} ranks</p>
+    return `<div class="cbimap-peers"><p class="cbimap-peers-title">Most similar peers</p>
       <ul>${peers.map(p => `<li><button type="button" data-peer="${esc(p.m.id)}">${esc(p.m.name)}</button><span class="v">${fmt(p.m.cbi)} &middot; #${p.m.rank} <span style="color:#5E5E5E">(${esc(r.region)} #${p.m.rr})</span></span></li>`).join("")}</ul></div>`;
   }
   function measureTitle() {

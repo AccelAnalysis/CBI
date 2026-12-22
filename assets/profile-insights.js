@@ -187,47 +187,20 @@
   }
 
   // ---------- peers ----------
+  // Peers: the three areas with the most similar population and characteristics (assets/peers.js; Methodology, section 7).
+  // Rank is not used, and peers may be in any Census region.
   function choosePeers(m) {
-    const reg = MODEL.filter(x => x.cbi !== null && x.region === m.region && x.name !== m.name);
-    const byClose = (a, b) => Math.abs(a.nationalRank - m.nationalRank) - Math.abs(b.nationalRank - m.nationalRank) || a.name.localeCompare(b.name);
-    const tied = reg.filter(x => x.regionalRank === m.regionalRank).sort(byClose);
-    const aboveAll = reg.filter(x => x.regionalRank < m.regionalRank);
-    const belowAll = reg.filter(x => x.regionalRank > m.regionalRank);
-    const groupsAbove = [...new Set(aboveAll.map(x => x.regionalRank))].sort((a, b) => b - a);
-    const groupsBelow = [...new Set(belowAll.map(x => x.regionalRank))].sort((a, b) => a - b);
-    const grp = (list, r) => list.filter(x => x.regionalRank === r).sort(byClose);
-    const peers = [];
-    const push = (x, rel) => { if (x && peers.length < 3 && !peers.some(p => p.m.name === x.name)) peers.push({ m: x, rel }); };
-    const isTop = groupsAbove.length === 0, isBottom = groupsBelow.length === 0;
-    if (isTop) {
-      for (const r of groupsBelow) { for (const x of grp(belowAll, r)) push(x, "below"); if (peers.length >= 3) break; }
-    } else if (isBottom) {
-      for (const r of groupsAbove) { for (const x of grp(aboveAll, r)) push(x, "above"); if (peers.length >= 3) break; }
-    } else {
-      push(grp(aboveAll, groupsAbove[0])[0], "above");
-      push(grp(belowAll, groupsBelow[0])[0], "below");
-      if (tied.length) push(tied[0], "tied");
-      const fill = [];
-      if (groupsAbove[1] !== undefined) fill.push(...grp(aboveAll, groupsAbove[1]).map(x => ({ x, rel: "above" })));
-      if (groupsBelow[1] !== undefined) fill.push(...grp(belowAll, groupsBelow[1]).map(x => ({ x, rel: "below" })));
-      fill.push(...grp(aboveAll, groupsAbove[0]).slice(1).map(x => ({ x, rel: "above" })));
-      fill.push(...grp(belowAll, groupsBelow[0]).slice(1).map(x => ({ x, rel: "below" })));
-      fill.push(...tied.slice(1).map(x => ({ x, rel: "tied" })));
-      for (const f of fill) { if (peers.length >= 3) break; push(f.x, f.rel); }
-    }
-    peers.sort((a, b) => a.m.regionalRank - b.m.regionalRank || a.m.name.localeCompare(b.m.name));
-    return { peers, isTop, isBottom, tiedCount: tied.length };
+    const c = cohort();
+    const table = (window.CBI_PEERS || {})[c.market ? "market" : "metro"] || {};
+    const keyOf = x => x.cbsa !== undefined ? x.cbsa : x.key;
+    const ids = table[String(keyOf(m))] || [];
+    const peers = ids.map(id => MODEL.find(x => String(keyOf(x)) === String(id) && x.cbi !== null)).filter(Boolean).slice(0, 3).map(x => ({ m: x }));
+    return { peers };
   }
   function peersBlock(m, c) {
+    const { peers } = choosePeers(m);
     const plural = c.market ? "markets" : "metros";
-    const { peers, isTop, isBottom, tiedCount } = choosePeers(m);
-    const rp = regionPhrase(m.region);
-    let why;
-    if (isTop && !tiedCount) why = `${m.name} is ranked first in ${rp}, so the peers are the ${plural} ranked immediately below it in ${rp}.`;
-    else if (isTop) why = `${m.name} is tied for first in ${rp}, so the peers are the ${plural} tied with it and those ranked immediately below it in ${rp}.`;
-    else if (isBottom && !tiedCount) why = `${m.name} is ranked last in ${rp}, so the peers are the ${plural} ranked immediately above it in ${rp}.`;
-    else if (isBottom) why = `${m.name} is tied for last in ${rp}, so the peers are the ${plural} tied with it and those ranked immediately above it in ${rp}.`;
-    else why = `Peers are ${plural} in ${rp} with the nearest regional ranks: those ranked just above ${m.name}, those ranked just below it${tiedCount ? ", and " + plural + " tied with it" : ""}.`;
+    const why = `Peers are the three ${plural} most similar to ${m.name} in population and characteristics: airport connectivity, port and logistics activity, industry mix, and education. Peers can be in any Census region, and rank is not used to choose them.`;
     const head = [c.market ? "Market" : "Metro", "National rank", "Regional rank", "Composite CBI", "Foundations", "Agents", "Outcomes"];
     const rowOf = (x, self) => ({ self, name: x.name, rr: x.regionalRank, cells: [x.name, "#" + x.nationalRank, "#" + x.regionalRank, fmt1(x.cbi), isNum(x.foundations) ? fmt1(x.foundations) : "Missing", isNum(x.agents) ? fmt1(x.agents) : "Missing", isNum(x.outcomes) ? fmt1(x.outcomes) : "Missing"] });
     const rows = [rowOf(m, true)].concat(peers.map(p => rowOf(p.m, false))).sort((a, b) => (a.rr - b.rr) || a.name.localeCompare(b.name));
@@ -235,7 +208,8 @@
     for (const p of peers) {
       const x = p.m;
       const d = m.cbi - x.cbi;
-      const relTxt = p.rel === "tied" ? "tied with it in the region" : p.rel === "above" ? "ranked above it in the region" : "ranked below it in the region";
+      const sameRegion = x.region === m.region;
+      const relTxt = sameRegion ? `also in the ${m.region}` : `in the ${x.region}`;
       let s;
       if (Math.abs(d) < 0.05) s = `${x.name} (${relTxt}) has the same composite CBI, ${fmt1(x.cbi)}.`;
       else s = `${x.name} (${relTxt}) has a composite CBI of ${fmt1(x.cbi)}, ${fmt1(Math.abs(d))} points ${d > 0 ? "lower" : "higher"}.`;

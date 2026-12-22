@@ -164,21 +164,14 @@
       return new Set(slice.map(x => x.id));
     }
 
+    // Peers: the same peer definition as the main CBI site. The three metros or Markets most similar in
+    // population and characteristics, from /assets/peers.js (see the CBI Methodology, section 7). Rank and energy
+    // values are not used to choose peers. States have no peers.
     function computePeers(items) {
       S.peers = [];
-      if (!S.selected || !items.has(S.selected)) return;
-      const sel = items.get(S.selected);
-      const sv = metricVal(sel);
-      if (sv === null || !Number.isFinite(sv)) return;
-      const candidates = [...items.values()].filter(it => {
-        if (it.id === sel.id) return false;
-        const v = metricVal(it);
-        if (v === null || !Number.isFinite(v)) return false;
-        if (S.focusState && S.level === "markets") return it.fips === S.focusState;
-        return true;
-      });
-      candidates.sort((a, b) => Math.abs(metricVal(a) - sv) - Math.abs(metricVal(b) - sv));
-      S.peers = candidates.slice(0, 5).map(x => x.id);
+      if (S.level === "states" || !S.selected || !items.has(S.selected)) return;
+      const table = (window.CBI_PEERS || {})[S.level === "markets" ? "market" : "metro"] || {};
+      S.peers = (table[String(S.selected)] || []).map(String).filter(pid => pid !== String(S.selected) && items.has(pid)).slice(0, 3);
     }
 
     function centroidOf(id) {
@@ -547,7 +540,7 @@
       if (!S.selected || !items.has(S.selected)) {
         const hint = S.level === "states"
           ? "Click any state to transition into its Market heat map and see which Markets carry the weight of the state’s energy indicator."
-          : "Click any " + (S.level === "markets" ? "Market" : "metro") + " to inspect its energy profile, published 2027.1 CBI score, and 5 closest energy-burden peers (gold arcs).";
+          : "Click any " + (S.level === "markets" ? "Market" : "metro") + " to inspect its energy profile, published 2027.1 CBI score, and its 3 most similar peers (gold arcs).";
         el.innerHTML = '<div class="text-xs text-accel-muted leading-relaxed">' + hint + '</div>';
         return;
       }
@@ -590,7 +583,7 @@
         '<span class="ml-2 text-xs text-accel-muted">' + esc(it.region) + '</span></div>' +
         '<button type="button" id="clearSelBtn" class="text-xs font-semibold text-accel-link hover:underline px-2 py-1">Clear selection</button>' +
         '</div>' + extra +
-        (peerNames.length ? '<div class="mt-2.5 text-xs text-accel-muted"><strong class="text-accel-navy">Closest peers (gold arcs):</strong> ' + peerNames.join(" &middot; ") + '</div>' : "");
+        (peerNames.length ? '<div class="mt-2.5 text-xs text-accel-muted"><strong class="text-accel-navy">Most similar peers (gold arcs):</strong> ' + peerNames.join(" &middot; ") + '</div>' : "");
 
       const clr = document.getElementById("clearSelBtn");
       if (clr) clr.addEventListener("click", () => { S.selected = null; render(); });

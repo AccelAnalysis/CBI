@@ -1325,7 +1325,7 @@
               </div>
               <div class="lg:col-span-5">
                 <h3 class="text-base font-semibold text-accel-ink mb-1" id="comparePeersTitle">Compare with Peer Metros</h3>
-                <p class="text-sm text-accel-muted mb-3"><span id="comparePeersIntro">Choose up to three peers. The starting peers are the metros in the same Census region and size tier closest in population.</span></p>
+                <p class="text-sm text-accel-muted mb-3"><span id="comparePeersIntro">Choose up to three peers. The starting peers are the three metros most similar in population, airport connectivity, port and logistics activity, industry mix, and education.</span></p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 mb-4">
                   <div>
                     <label for="comparePeer1" class="block text-sm font-semibold text-accel-ink mb-1">Peer 1</label>
@@ -1541,6 +1541,22 @@
             <h2 class="font-serif text-xl font-bold text-accel-navy mb-2">6. Marketplace Markets Perspective</h2>
             <p>The 720 Accel Marketplace markets are an alternative perspective, not a replacement for the 387 metros. The Markets give full coverage of U.S. territory: every U.S. county and county equivalent belongs to exactly one Market, including counties outside the 387 metros. The metros cover only metropolitan areas, so the counties between them are not part of any metro. Full coverage describes the Market boundaries; four territory Markets (American Samoa, Guam, the Northern Mariana Islands and the U.S. Virgin Islands) are listed but not scored. Each market is a group of whole counties that never crosses a state line: the 9 GO Virginia regions in Virginia, USDA ERS 2020 commuting zones split at state lines elsewhere, and one market each for American Samoa, Guam, the Northern Mariana Islands and the U.S. Virgin Islands. Market values are built from county-level public data: counts are summed across the market's counties and rates are ratios of summed counts, which weights them by the underlying population, households, workers or employment. The same scoring method is applied, scaled across the 720 markets.</p>
             <p>30 indicators have market values, including private equity per capita (SEC Form D filings from October 2025 through September 2026, placed by the issuer&rsquo;s ZIP code into counties and markets) and Inc. 5000 firms (2026 Inc. 5000 list, placed by headquarters city and state into counties and markets). Six indicators are missing for every market: violent crime rate and goods export share of GDP (published by metro only), regional price parity (not published by county), median household income and the Gini index (neither can be combined from county values), and cost-adjusted household income (derived from those). EPA air quality covers 464 markets, because county monitors are sparse. Four territory markets (American Samoa, Guam, the Northern Mariana Islands and the U.S. Virgin Islands) lack data for a whole pillar and are listed as not scored.</p>
+          </div>
+          <div class="hairline-rule pt-6" id="peerMethodNote">
+            <h2 class="font-serif text-xl font-bold text-accel-navy mb-2">7. Peer Definition</h2>
+            <p>Peers are areas with similar characteristics, not areas with similar ranks. The same definition is used everywhere peers appear: the Peer Comparison on each metro and Market profile and its PDF, the comparison tool on the Explore Map &amp; Rankings page, the peer comparison and peer arcs on the map, and the peer arcs and peer lists on the Energy Insights report. States on the Energy Insights map have no peers. Peers can be in any U.S. Census Region, because competitors can be outside an area's own region. Rank is not used to choose peers.</p>
+            <p class="mt-2"><strong class="text-accel-ink">Step 1: similar population.</strong> Candidates are limited to areas whose population is between half and twice the population of the selected area. If fewer than 10 candidates remain, the range widens to one-third to three times; if fewer than 5 remain, all other areas are candidates. Metros are matched only with metros, and Markets only with Markets.</p>
+            <p class="mt-2"><strong class="text-accel-ink">Step 2: closest characteristics.</strong> Among the candidates, the three closest matches are chosen by a weighted distance across these characteristics, each standardized within its cohort:</p>
+            <ul class="list-disc pl-5 mt-2 space-y-1">
+              <li>Population, log scale (weight 1.0).</li>
+              <li>Airport connectivity: Nonstop Commercial Air Routes, the count of distinct nonstop destinations (weight 1.0).</li>
+              <li>Logistics and ports: Logistics &amp; Port LQ, the transportation and warehousing employment location quotient (weight 0.5); tonnage of U.S. Army Corps of Engineers principal ports in the area, log scale (weight 0.75); and whether the area has a principal port (weight 0.5).</li>
+              <li>Industry and workforce profile: the share of county GDP in each of 18 industry sectors (combined weight 1.5), STEM Workforce Share (0.5), and Private Industry GDP Share (0.25).</li>
+              <li>Higher education: bachelor's degree attainment (weight 0.75), degree-granting colleges and universities per 100,000 residents (0.5), and four-year institutions per 100,000 residents (0.5).</li>
+            </ul>
+            <p class="mt-2">The distance is the square root of the weighted average of squared differences. Where a characteristic is missing for a Market, the cohort median is used for matching only. The four unscored territory-wide Markets (American Samoa, Guam, the Northern Mariana Islands, and the U.S. Virgin Islands) have no published population and are not matched.</p>
+            <p class="mt-2"><strong class="text-accel-ink">Sources.</strong> Population: Census Bureau Population Estimates, Vintage 2025, as published with the 2027.1 index. Ports: U.S. Army Corps of Engineers, Waterborne Commerce Statistics Center, Principal Ports for calendar year 2023, with port areas matched to counties by location. Industries: BEA county GDP by industry (CAGDP2), 2024, summed to metros and Markets. Higher education institutions: U.S. Department of Education, IPEDS Institutional Characteristics, 2023 (HD2023), active degree-granting institutions placed by county. Nonstop Commercial Air Routes, Logistics &amp; Port LQ, STEM Workforce Share, Private Industry GDP Share, and bachelor's attainment are the published 2027.1 indicator values.</p>
+            <p class="mt-2">Peer matching data is used only to identify peers. It does not enter the index, and the published 2027.1 scores, indicators, weights, and rankings are unchanged.</p>
           </div>
         </div>
         <div class="bg-white border border-accel-border p-6 sm:p-8 text-sm text-accel-muted leading-relaxed" id="photoCredits">
@@ -2122,11 +2138,11 @@
     const pillarMedian = (key, region) => medianOf(MODEL.filter(m => !region || m.region === region).map(m => m[key]));
 
     function defaultPeers(m) {
-      const pool = MODEL.filter(x => x.name !== m.name);
-      const same = pool.filter(x => x.region === m.region && x.tier === m.tier);
-      const sameRegion = pool.filter(x => x.region === m.region);
-      const src = same.length >= 2 ? same : (sameRegion.length >= 2 ? sameRegion : pool);
-      return src.slice().sort((a, b) => Math.abs(a.popM - m.popM) - Math.abs(b.popM - m.popM)).slice(0, 2).map(x => x.name);
+      // Same peer definition as the profile Peer Comparison and the map: the three areas with the most similar
+      // population and characteristics (assets/peers.js). Rank is not used.
+      const table = (window.CBI_PEERS || {})[isMarketView() ? "market" : "metro"] || {};
+      const ids = table[String(m.cbsa)] || [];
+      return ids.map(id => MODEL.find(x => String(x.cbsa) === String(id))).filter(x => x && x.name !== m.name).map(x => x.name).slice(0, 3);
     }
 
     function compareTakeaway(m) {
@@ -2206,7 +2222,7 @@
       const m = MODEL.find(x => x.name === compareState.selected) || MODEL[0];
       compareState.selected = m.name;
       if (compareState.peersFor !== m.name || !compareState.peers) {
-        compareState.peers = defaultPeers(m).concat([""]);
+        compareState.peers = defaultPeers(m).concat(["", "", ""]).slice(0, 3);
         compareState.peersFor = m.name;
       }
       const focusSel = document.getElementById("compareMetroSelect");
@@ -2436,7 +2452,7 @@
         : "Pillar scores for the metro you choose, set against the national median, its Census region's median, and up to three peer metros.");
       set("compareSelectLabel", mk ? "Market" : "Metro");
       set("comparePeersTitle", mk ? "Compare with Peer Markets" : "Compare with Peer Metros");
-      set("comparePeersIntro", mk ? "Choose up to three peers. The starting peers are the markets in the same Census region and size tier closest in population." : "Choose up to three peers. The starting peers are the metros in the same Census region and size tier closest in population.");
+      set("comparePeersIntro", mk ? "Choose up to three peers. The starting peers are the three markets most similar in population, airport connectivity, port and logistics activity, industry mix, and education." : "Choose up to three peers. The starting peers are the three metros most similar in population, airport connectivity, port and logistics activity, industry mix, and education.");
       set("dirTitle", mk ? "720 Marketplace Market Profiles" : "387 U.S. Metro Profiles");
       set("dirIntro", mk ? "Every Accel Marketplace market has a dedicated profile with national and regional rankings among the 720 markets, and links to the metros it overlaps." : "Every metropolitan statistical area has a dedicated stakeholder brief with national and regional rankings.");
       const ds = document.getElementById("dirSearch"); if (ds) ds.placeholder = mk ? "Search market..." : "Search metro...";
@@ -3572,6 +3588,7 @@
     else init();
   })();
   </script>
+  <script src="assets/peers.js"></script>
   <script src="assets/profile-insights.js"></script>
   <script src="assets/maps/cbi-maps.js" defer></script>
   <script src="assets/report-context.js"></script>
