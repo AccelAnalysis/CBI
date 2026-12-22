@@ -74,9 +74,9 @@
   // National map
   // ======================================================================
   const S = {
-    measure: "cbi", mode: "2d", height: "score", region: "All",
+    measure: "cbi", mode: "3d", height: "score", region: "All",
     selected: null, hover: null, geo: null, built: false, breaks: [], rows: null,
-    band: "all", peers: [], riseFromBase: false, arcT0: 0, phoneAuto3d: false, peersOpen: false, leadRegion: null
+    band: "top10", peers: [], riseFromBase: false, arcT0: 0, phoneAuto3d: false, peersOpen: false, leadRegion: null
   };
 
   function sectionHtml() {
@@ -96,8 +96,8 @@
             </div></div>
           <div class="cbimap-ctl"><span class="cbimap-ctl-label" id="cbiMapModeLbl">View</span>
             <div class="cbimap-seg" role="radiogroup" aria-labelledby="cbiMapModeLbl" id="cbiMapMode">
-              <button type="button" role="radio" data-mode="2d" aria-checked="true">2D map</button>
-              <button type="button" role="radio" data-mode="3d" aria-checked="false">3D view</button>
+              <button type="button" role="radio" data-mode="2d" aria-checked="false">2D map</button>
+              <button type="button" role="radio" data-mode="3d" aria-checked="true">3D view</button>
             </div></div>
           <div class="cbimap-ctl" id="cbiMapHeightCtl" hidden><span class="cbimap-ctl-label" id="cbiMapHeightLbl">Height by</span>
             <div class="cbimap-seg" role="radiogroup" aria-labelledby="cbiMapHeightLbl" id="cbiMapHeight">
@@ -107,7 +107,7 @@
           <div class="cbimap-ctl"><label class="cbimap-ctl-label" for="cbiMapBand">Show</label>
             <select id="cbiMapBand" class="cbimap-select">
               <option value="all">All</option>
-              <option value="top10">Top 10</option>
+              <option value="top10" selected>Top 10</option>
               <option value="top25">Top 25</option>
               <option value="top50">Top 50</option>
               <option value="bottom25">Bottom 25</option>
@@ -406,6 +406,19 @@
 
   // ---------- data helpers ----------
   function geoSet() { return S.geo[viewKey()]; }
+  // Default view: the area ranked #1 nationally in published 2027.1 is selected, and the map opens in 3D.
+  function nationalTopId() {
+    refreshRows();
+    let best = null;
+    S.rows.forEach(r => { if (r.cbi !== null && r.rank === 1 && (!best || r.name.localeCompare(best.name) < 0)) best = r; });
+    return best ? best.id : null;
+  }
+  function selectDefaultTop() {
+    const id = nationalTopId();
+    if (!id) return;
+    S.selected = id;
+    refreshPeers();
+  }
   function refreshRows() { S.rows = modelRows(); }
   function measureVal(r) { return r ? r[S.measure] : null; }
   function computeBreaks() {
@@ -1350,7 +1363,7 @@
   function hookPerspective() {
     if (typeof setPerspective !== "function" || setPerspective.__maps) return;
     const prev = setPerspective;
-    const w = function () { const r = prev.apply(this, arguments); try { if (S.built) { S.hover = null; S.selected = null; syncPhoneMode(); if (S.mode === "3d") S.riseFromBase = true; renderAll(); } renderLocator(); } catch (e) { console.error(e); } return r; };
+    const w = function () { const r = prev.apply(this, arguments); try { if (S.built) { S.hover = null; S.selected = null; selectDefaultTop(); syncPhoneMode(); if (S.mode === "3d") S.riseFromBase = true; renderAll(); } renderLocator(); } catch (e) { console.error(e); } return r; };
     w.__maps = true; setPerspective = w; window.setPerspective = w;
   }
 
@@ -1521,6 +1534,7 @@
       if (S.built) return;
       try { S.geo = await loadGeo(); } catch (e) { const l = document.getElementById("cbiMapLoading"); if (l) l.textContent = "The map could not be loaded."; return; }
       build2d(); bindControls(); S.built = true;
+      selectDefaultTop();
       const l = document.getElementById("cbiMapLoading"); if (l) l.remove();
       renderAll();
       const pd = document.getElementById("page-detail");

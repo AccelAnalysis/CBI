@@ -161,15 +161,6 @@
     @media (prefers-reduced-motion: reduce) {
       .mp-ad::before { animation: none; opacity: 1; background: linear-gradient(115deg, #DCE8FF 0%, #E9ECF0 48%, #F7EBD2 100%); }
     }
-          <a class="mp-ad" id="marketplaceAd" href="https://accel-procurement.web.app/" target="_blank" rel="noopener noreferrer" aria-label="Accel Marketplace: Connecting Local Businesses and Buyers. Visit Accel Marketplace (opens in a new tab)">
-            <span class="mp-ad-label">Advertisement</span>
-            <span class="mp-ad-brand">
-              <img src="assets/accel-marketplace-a.png" alt="" width="240" height="221" class="mp-ad-mark">
-              <span class="mp-ad-name">Accel Marketplace</span>
-            <span class="mp-ad-copy">
-              <span class="mp-ad-headline">Connecting Local Businesses and Buyers</span>
-              <span class="mp-ad-text">Accel Marketplace brings local businesses and the organizations that buy from them together in one place.</span>
-            <span class="mp-ad-cta">Visit Accel Marketplace <span aria-hidden="true">&rarr;</span></span>
 </style>
 </head>
 <body class="min-h-screen flex flex-col bg-white text-accel-ink">
@@ -298,8 +289,8 @@
             </div>
 
             <div class="seg" role="group" aria-label="Map projection mode">
-              <button type="button" data-em-mode="2d" aria-pressed="true" class="bg-accel-navy text-white">2D Map</button>
-              <button type="button" data-em-mode="3d" aria-pressed="false" class="text-accel-ink">3D Extruded</button>
+              <button type="button" data-em-mode="2d" aria-pressed="false" class="text-accel-ink">2D Map</button>
+              <button type="button" data-em-mode="3d" aria-pressed="true" class="bg-accel-navy text-white">3D Extruded</button>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 ml-auto">
@@ -315,6 +306,7 @@
               </select>
               <select id="energyBandSelect" aria-label="Filter by top or bottom band" class="text-xs rounded-md border border-accel-border bg-white px-2.5 py-2 text-accel-ink">
                 <option value="all">All Values</option>
+                <option value="top10" selected>Top 10</option>
                 <option value="low10">Lowest 10%</option>
                 <option value="high10">Highest 10%</option>
               </select>

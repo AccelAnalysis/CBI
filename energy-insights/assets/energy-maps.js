@@ -102,9 +102,9 @@
     const S = {
       level: "states",      // "states" | "markets" | "metros"
       metric: "f13",        // "f13" | "f04" | "cbi"
-      mode: "2d",           // "2d" | "3d"
+      mode: "3d",           // "2d" | "3d"; opens in 3D
       region: "All",
-      band: "all",          // "all" | "low10" | "high10"
+      band: "top10",        // "all" | "top10" | "low10" | "high10"; opens showing the Top 10
       focusState: null,     // state FIPS when drilled into a state
       selected: null,       // selected id (fips, market id, or metro cbsa)
       hover: null,
@@ -160,6 +160,13 @@
       const scored = [...items.values()].filter(it => metricVal(it) !== null && Number.isFinite(metricVal(it)));
       scored.sort((a, b) => metricVal(a) - metricVal(b));
       const k = Math.max(5, Math.round(scored.length * 0.1));
+      // Top 10: the ten areas with the highest value of the displayed measure (ties at the cutoff included).
+      if (S.band === "top10") {
+        const desc = scored.slice().reverse();
+        const n = Math.min(10, desc.length);
+        const cut = n ? metricVal(desc[n - 1]) : null;
+        return new Set(desc.filter((x, i) => i < n || metricVal(x) === cut).map(x => x.id));
+      }
       const slice = S.band === "low10" ? scored.slice(0, k) : scored.slice(-k);
       return new Set(slice.map(x => x.id));
     }
@@ -167,6 +174,14 @@
     // Peers: the same peer definition as the main CBI site. The three metros or Markets most similar in
     // population and characteristics, from /assets/peers.js (see the CBI Methodology, section 7). Rank and energy
     // values are not used to choose peers. States have no peers.
+    // The metro or Market with the highest published 2027.1 CBI score (national rank #1).
+    function nationalTopId(level) {
+      const list = level === "markets" ? data.markets : data.metros;
+      let best = null;
+      list.forEach(x => { if (x.cbi !== null && x.cbi !== undefined && (!best || x.cbi > best.cbi || (x.cbi === best.cbi && x.name.localeCompare(best.name) < 0))) best = x; });
+      return best ? best.id : null;
+    }
+
     function computePeers(items) {
       S.peers = [];
       if (S.level === "states" || !S.selected || !items.has(S.selected)) return;
@@ -766,6 +781,8 @@
         const lv = b.getAttribute("data-em-level");
         S.level = lv;
         S.selected = null;
+        // Metros or Markets view: start with the published 2027.1 national #1 selected.
+        if (lv === "metros" || lv === "markets") S.selected = nationalTopId(lv);
         if (lv !== "markets") { S.focusState = null; zoomToState(null); const sel = document.getElementById("energyStateSelect"); if (sel) sel.value = ""; }
         render(true);
       });
@@ -783,7 +800,7 @@
     const transBtn = document.getElementById("energyTransitionBtn");
     if (transBtn) {
       transBtn.addEventListener("click", () => {
-        if (S.level === "states") { S.level = "markets"; S.selected = null; render(true); }
+        if (S.level === "states") { S.level = "markets"; S.selected = nationalTopId("markets"); render(true); }
         else { S.level = "states"; S.focusState = null; S.selected = null; zoomToState(null); const sel = document.getElementById("energyStateSelect"); if (sel) sel.value = ""; render(true); }
       });
     }
