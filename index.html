@@ -1063,7 +1063,7 @@
           @media (min-width: 900px) { #whyCbi .ctx-pillars { grid-template-columns: repeat(3, 1fr); } }
           #whyCbi .ctx-pillar { background: #FFFFFF; border: 1px solid #D5DCEA; border-top: 3px solid #0163FD; border-radius: 10px; padding: 20px 22px; }
           #whyCbi .ctx-pillar h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.25rem; color: #00072E; margin: 0 0 8px; }
-          #whyCbi .ctx-pillar p { font-size: 0.9375rem; color: #1B1B1B; margin: 0 0 12px; }
+          #whyCbi .ctx-pillar p { font-size: 0.9375rem; color: #1B1B1B; margin: 0; }
           #whyCbi .ctx-subs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
           #whyCbi .ctx-subs li { font-size: 0.8125rem; font-weight: 600; color: #2F5597; background: #F2F6FF; border: 1px solid #D5DCEA; border-radius: 999px; padding: 4px 10px; }
           #whyCbi .ctx-viz { margin-top: 40px; padding-top: 32px; border-top: 1px solid #D5DCEA; }
@@ -1091,26 +1091,15 @@
             <div class="ctx-pillar">
               <h3>Economic Foundations</h3>
               <p>The underlying conditions in which businesses and residents operate: what it costs to do business and to live there, how well people and goods can move, and how livable and safe the area is.</p>
-              <ul class="ctx-subs" aria-label="Economic Foundations sub-categories"><li>Business Tax &amp; Cost</li><li>Infrastructure &amp; Mobility</li><li>Livability &amp; Safety</li></ul>
             </div>
             <div class="ctx-pillar">
               <h3>Economic Agents</h3>
               <p>The people and firms that drive the economy: the skills and participation of the workforce, the productivity of regional industries, and the area's capacity for entrepreneurship and innovation.</p>
-              <ul class="ctx-subs" aria-label="Economic Agents sub-categories"><li>Human Capital</li><li>Regional Productivity</li><li>Entrepreneurship &amp; Innovation</li></ul>
             </div>
             <div class="ctx-pillar">
               <h3>Desired Outcomes</h3>
               <p>The results a competitive economy produces: growth in population, jobs, and output, the affluence and incomes of residents, and how widely economic opportunity is shared.</p>
-              <ul class="ctx-subs" aria-label="Desired Outcomes sub-categories"><li>Growth &amp; Momentum</li><li>Affluence &amp; Income</li><li>Economic Inclusion</li></ul>
             </div>
-          </div>
-
-          <div class="ctx-viz">
-            <p class="ctx-eyebrow">How the Pillars Relate &middot; <span id="pillarVizKind">387 metros</span></p>
-            <h3 class="font-serif text-xl sm:text-2xl font-bold text-accel-navy mt-2">Agents and Outcomes Move Together; Foundations Stand Apart</h3>
-            <p class="text-base text-accel-ink mt-3 max-w-3xl" id="pillarVizLead"></p>
-            <div class="ctx-panels" id="pillarViz"></div>
-            <p class="text-sm text-accel-muted mt-4 max-w-4xl" id="pillarVizNote"></p>
           </div>
 
           <h3 class="font-serif text-xl sm:text-2xl font-bold text-accel-navy mt-10">Use the Study</h3>
@@ -1195,6 +1184,28 @@
           </div>
         </div>
       </div>
+
+      <!-- How the Pillars Relate: last section on the 2027.1 Report overview -->
+      <section class="band band-tint" id="pillarRelate" aria-labelledby="pillarRelateTitle">
+        <style>
+          #pillarRelate .ctx-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; }
+          #pillarRelate p { line-height: 1.65; }
+          #pillarRelate .ctx-panels { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 20px; }
+          @media (min-width: 768px) { #pillarRelate .ctx-panels { grid-template-columns: repeat(3, 1fr); } }
+          #pillarRelate .ctx-panel { margin: 0; background: #FFFFFF; border: 1px solid #D5DCEA; border-radius: 10px; padding: 14px 12px 10px; }
+          #pillarRelate .ctx-panel-title { font-size: 0.875rem; font-weight: 700; color: #00072E; text-align: center; margin-bottom: 4px; }
+          #pillarRelate .ctx-scatter { width: 100%; height: auto; display: block; font-family: 'Open Sans', Arial, sans-serif; }
+          #pillarRelate .ctx-panel-r { text-align: center; font-size: 0.875rem; color: #5E5E5E; margin: 2px 0 0; }
+          #pillarRelate .ctx-panel-r strong { color: #00072E; font-variant-numeric: tabular-nums; }
+        </style>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+          <p class="ctx-eyebrow">How the Pillars Relate &middot; <span id="pillarVizKind">387 metros</span></p>
+          <h2 id="pillarRelateTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-2">Agents and Outcomes Move Together; Foundations Stand Apart</h2>
+          <p class="text-base text-accel-ink mt-3 max-w-3xl" id="pillarVizLead"></p>
+          <div class="ctx-panels" id="pillarViz"></div>
+          <p class="text-sm text-accel-muted mt-4 max-w-4xl" id="pillarVizNote"></p>
+        </div>
+      </section>
     </section>
 
     <!-- ==================== PAGE 2: INTERACTIVE HUB ==================== -->
