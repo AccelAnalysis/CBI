@@ -61,104 +61,134 @@
     .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   </style>
   <script src="/assets/cbi-analytics.js" defer></script>
+  <style id="cbi-shared-header-css">
+    /* Same header, menu, and subscription popup styles as the main CBI site. */
+    .brand-mark { height: 36px; width: auto; display: block; }
+    .nav-tab-active { border-bottom-color: var(--aa-blue) !important; color: var(--aa-midnight) !important; }
+    .header-cta { min-height: 44px; }
+    .menu-toggle { width: 44px; height: 44px; flex: 0 0 44px; }
+    .menu-toggle[aria-expanded="true"] { background: var(--aa-ice, #F2F6FF); border-color: #C9D5EE; }
+    header .site-menu { position: absolute; right: 1rem; top: calc(100% + 6px); width: 280px; max-width: calc(100vw - 2rem); border: 1px solid var(--aa-line, #D5DCEA); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,7,46,0.14); padding: 6px; z-index: 50; }
+    @media (min-width: 640px) { header .site-menu { right: 1.5rem; } }
+    @media (min-width: 1024px) { header .site-menu { right: max(2rem, calc((100vw - 80rem) / 2 + 2rem)); } }
+    header { position: sticky; }
+    .site-menu-item { display: block; width: 100%; text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; color: #1B1B1B; background: transparent; }
+    .site-menu-item:hover { background: #F2F6FF; }
+    .site-menu-item[aria-current="page"] { background: #F2F6FF; color: #00072E; }
+    @media (max-width: 639px) { header .brand-mark { width: 32px; height: auto; } }
+    @media (max-width: 639px) { .header-cta { display: none !important; } }
+    .pdf-gate-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+    details > summary { list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::after { content: "+"; font-size: 22px; font-weight: 400; color: #2F5597; }
+    details[open] > summary::after { content: "\2212"; }
+    section[id] { scroll-margin-top: 80px; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col bg-white text-accel-ink">
 
   <!-- Institutional Masthead -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-accel-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 gap-3">
-        <a href="/" class="flex items-center gap-2.5 text-left">
-          <img src="/assets/accel-analysis-a.png" alt="" class="brand-mark" width="37" height="34">
-          <span class="font-serif text-lg sm:text-xl font-bold tracking-tight text-accel-navy">Accel Analysis</span>
-          <span class="hidden sm:inline-block text-[11px] font-medium tracking-[0.14em] text-accel-muted border-l border-accel-border pl-2.5">
-            Energy Insights
+      <div class="flex items-center justify-between h-16 gap-4">
+        <a href="/" class="flex items-center gap-2.5 text-left group">
+          <img src="/assets/accel-analysis-a.png" alt="" class="brand-mark" width="39" height="36">
+          <span class="font-serif text-xl font-bold tracking-tight text-accel-navy">Accel Analysis</span>
+          <span class="hidden sm:inline-block text-[11px] font-medium tracking-[0.14em] text-accel-subtle border-l border-accel-border pl-2.5">
+            Regional CBI 2027.1
           </span>
         </a>
-        <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-accel-muted" aria-label="Report Sections">
-          <a href="#mapStudio" class="hover:text-accel-navy">Interactive Maps</a>
-          <a href="#divergence" class="hover:text-accel-navy">Rate vs. Burden</a>
-          <a href="#within-state" class="hover:text-accel-navy">Market Weight</a>
-          <a href="#competitiveness" class="hover:text-accel-navy">Competitiveness</a>
-          <a href="#subscribe-cbi" class="hover:text-accel-navy">2027.2 Updates</a>
+
+        <nav class="hidden lg:flex items-center gap-7 h-full" aria-label="Primary Navigation">
+          <a href="/" data-nav="overview" class="nav-link h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors">
+            2027.1 Report
+          </a>
+          <a href="/energy-insights/" data-nav="energy" aria-current="page" class="nav-link nav-tab-active h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors whitespace-nowrap">
+            Energy Insights
+          </a>
+          <a href="/#metros/hub" data-nav="hub" class="nav-link h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors">
+            Explore Map &amp; Rankings
+          </a>
+          <a href="/#metros/directory" data-nav="metros" class="nav-link h-full inline-flex items-center border-b-2 border-transparent text-xs font-semibold tracking-wider text-accel-muted hover:text-accel-ink transition-colors whitespace-nowrap">
+            <span id="navProfilesLabel"><span id="navMetroCount">387</span> Metro Profiles</span>
+          </a>
         </nav>
-        <div class="flex items-center gap-2">
-          <a href="/#subscribe" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-md border border-accel-blue bg-accel-blue text-white text-xs font-semibold hover:bg-accel-teal hover:border-accel-teal transition-colors whitespace-nowrap">
+
+        <div class="header-actions flex items-center gap-2">
+          <button type="button" id="headerRankingsCta" aria-haspopup="dialog" aria-controls="cbiSubModal" class="header-cta inline-flex items-center px-3.5 py-2 rounded-md border border-accel-blue bg-accel-blue text-white text-xs font-semibold tracking-wide hover:bg-accel-teal hover:border-accel-teal transition-colors whitespace-nowrap">
             Subscribe for 2027.2
-          </a>
-          <a href="/" class="inline-flex items-center px-3 py-2 rounded-md border border-accel-border text-accel-navy text-xs font-semibold hover:bg-accel-ice transition-colors whitespace-nowrap">
-            2027.1 CBI &rarr;
-          </a>
+          </button>
+          <button type="button" id="mobileMenuBtn"  class="menu-toggle inline-flex items-center justify-center rounded-md border border-accel-border text-accel-ink hover:bg-accel-sand" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+            <svg class="menu-icon-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <svg class="menu-icon-close hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
         </div>
       </div>
+
+      <nav id="mobileNav" class="hidden site-menu py-2 bg-white" aria-label="Site menu">
+        <a href="/" data-menu="overview" class="site-menu-item" style="display:block;text-decoration:none">2027.1 Report Overview</a>
+        <a href="/energy-insights/" data-menu="energy" aria-current="page" class="site-menu-item" style="display:block;text-decoration:none">Energy Insights</a>
+        <a href="/#metros/hub" data-menu="hub" class="site-menu-item" style="display:block;text-decoration:none">Explore Map &amp; Rankings</a>
+        <a href="/#metros/directory" data-menu="metroProfiles" class="site-menu-item" style="display:block;text-decoration:none">387 Metro Profiles</a>
+        <a href="/#markets/directory" data-menu="marketProfiles" class="site-menu-item" style="display:block;text-decoration:none">720 Marketplace Profiles</a>
+        <button type="button" id="menuSubscribeCta" aria-haspopup="dialog" aria-controls="cbiSubModal" class="site-menu-item site-menu-subscribe">Subscribe for 2027.2</button>
+      </nav>
     </div>
   </header>
 
   <main class="flex-1">
-    <!-- Hero -->
-    <section class="border-b border-accel-border bg-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div class="max-w-4xl">
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-accel-blue mb-3">
-            Accel Analysis Research Brief &middot; Regional Competitive Benchmark Index
-          </p>
-          <h1 class="font-serif text-3xl sm:text-5xl font-bold text-accel-navy leading-tight tracking-tight">
-            Household Energy Burden, State Power Costs, and Regional Competitiveness
-          </h1>
-          <p class="mt-4 text-base sm:text-lg text-accel-muted leading-relaxed">
-            State-level industrial electricity rates tell only part of the regional energy story. By examining county-level household energy spending across all 3,222 U.S. counties, 387 metropolitan areas, and 720 Accel Marketplace Markets, this report reveals where state averages conceal wide local gaps, which Markets carry the weight of each state’s energy profile, and how household energy affordability aligns with published 2027.1 Regional CBI competitiveness.
-          </p>
-        </div>
+    <!-- Hero: plain-language lead and three key findings -->
+    <section class="bg-white" id="findings">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20 pb-10 sm:pb-14">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-accel-blue mb-4">Energy Insights &middot; Regional Competitive Benchmark Index</p>
+        <h1 class="font-serif text-3xl sm:text-5xl font-bold text-accel-navy leading-tight tracking-tight max-w-4xl">
+          What household energy costs tell us about regional competitiveness
+        </h1>
+        <p class="mt-5 text-lg sm:text-xl text-accel-muted leading-relaxed max-w-3xl">
+          Energy matters to businesses and to the households that make up a region's workforce. This brief looks at both: the price businesses pay for electricity, and the share of income households spend on energy. It uses county-level data for all 387 U.S. metros and 720 Accel Marketplace Markets.
+        </p>
 
-        <!-- 2027.2 Roadmap Notice -->
-        <div class="mt-6 rounded-lg border border-accel-border bg-accel-ice px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="text-xs sm:text-sm text-accel-ink leading-relaxed">
-            <strong class="text-accel-navy">Upcoming 2027.2 Regional CBI Note:</strong>
-            This county-level household energy burden dataset (U.S. DOE LEAD Tool, 2022) <strong>will be included in the upcoming 2027.2 Regional CBI report</strong> alongside other planned data updates. The published <strong>2027.1 Regional CBI</strong> (36 indicators) remains unchanged.
-          </div>
-          <a href="#subscribe-cbi" class="shrink-0 inline-flex items-center px-4 py-2 rounded-md bg-accel-navy text-white text-xs font-semibold hover:bg-accel-blue transition-colors whitespace-nowrap">
-            Get 2027.2 Release Updates &rarr;
-          </a>
-        </div>
+        <h2 class="sr-only">Key findings</h2>
+        <ol class="mt-10 sm:mt-14 grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 list-none p-0">
+          <li class="rounded-2xl border border-accel-border bg-white p-6 sm:p-7">
+            <div class="font-serif text-2xl font-bold text-accel-blue">1</div>
+            <h3 class="mt-2 text-lg font-bold text-accel-navy leading-snug">Business electricity prices don't predict household energy costs</h3>
+            <p class="mt-3 text-base text-accel-muted leading-relaxed">A state can have expensive power for industry yet affordable energy bills for households, or the reverse. The two measures tell different stories.</p>
+            <a href="#divergence" class="inline-flex items-center mt-4 text-sm font-semibold text-accel-link hover:underline">See the comparison &darr;</a>
+          </li>
+          <li class="rounded-2xl border border-accel-border bg-white p-6 sm:p-7">
+            <div class="font-serif text-2xl font-bold text-accel-blue">2</div>
+            <h3 class="mt-2 text-lg font-bold text-accel-navy leading-snug">State averages hide big local differences</h3>
+            <p class="mt-3 text-base text-accel-muted leading-relaxed">Large metro Markets shape each state's average. Rural Markets in the same state often spend a much larger share of income on energy: 4.5% on average, compared with 2.8% in metro Markets.</p>
+            <a href="#within-state" class="inline-flex items-center mt-4 text-sm font-semibold text-accel-link hover:underline">See which Markets carry the weight &darr;</a>
+          </li>
+          <li class="rounded-2xl border border-accel-border bg-white p-6 sm:p-7">
+            <div class="font-serif text-2xl font-bold text-accel-blue">3</div>
+            <h3 class="mt-2 text-lg font-bold text-accel-navy leading-snug">Lower household energy burden goes with stronger competitiveness</h3>
+            <p class="mt-3 text-base text-accel-muted leading-relaxed">Metros where households spend less of their income on energy tend to score higher on the published 2027.1 CBI. The quarter of metros with the lowest burden averages 57.9, against 44.6 for the quarter with the highest.</p>
+            <a href="#competitiveness" class="inline-flex items-center mt-4 text-sm font-semibold text-accel-link hover:underline">See the relationship &darr;</a>
+          </li>
+        </ol>
 
-        <!-- Key Metrics Strip -->
-        <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-lg border border-accel-border bg-white p-4">
-            <div class="text-xs font-semibold text-accel-muted">U.S. Household Energy Burden</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">2.21%</div>
-            <div class="text-xs text-accel-muted mt-1">$2,406/yr avg spend on $108,705 avg income (6.02% for low-income households)</div>
-          </div>
-          <div class="rounded-lg border border-accel-border bg-white p-4">
-            <div class="text-xs font-semibold text-accel-muted">Industrial Rate vs. Burden</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">r = &minus;0.045</div>
-            <div class="text-xs text-accel-muted mt-1">Near-zero correlation across 387 metros (r = +0.166 across 706 Markets with both measures)</div>
-          </div>
-          <div class="rounded-lg border border-accel-border bg-white p-4">
-            <div class="text-xs font-semibold text-accel-muted">Burden vs. 2027.1 CBI</div>
-            <div class="font-serif text-3xl font-bold text-accel-blue mt-1">r = &minus;0.532</div>
-            <div class="text-xs text-accel-muted mt-1">Lower household burden aligns strongly with higher 2027.1 CBI (metros; r = &minus;0.439 Markets)</div>
-          </div>
-          <div class="rounded-lg border border-accel-border bg-white p-4">
-            <div class="text-xs font-semibold text-accel-muted">Urban–Rural Market Gap</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">1.74 pp</div>
-            <div class="text-xs text-accel-muted mt-1">Metro Markets avg 2.79% vs. 3.48% micropolitan and 4.53% rural/noncore</div>
-          </div>
+        <div class="mt-8 sm:mt-10 rounded-2xl bg-accel-ice px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+          <p class="text-sm sm:text-base text-accel-ink leading-relaxed flex-1">
+            <strong class="text-accel-navy">Coming in 2027.2:</strong> county-level household energy burden will be included in the upcoming 2027.2 Regional CBI. Published 2027.1 scores and rankings are unchanged. Use <strong>Subscribe for 2027.2</strong> at the top of the page to be notified.
+          </p>
         </div>
       </div>
     </section>
 
     <!-- Interactive Map Studio -->
-    <section id="mapStudio" class="border-b border-accel-border bg-white py-10 sm:py-14">
+    <section id="mapStudio" class="border-t border-accel-border bg-accel-ice/40 py-14 sm:py-20">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="editorial-rule pt-4 mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="max-w-3xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">Interactive Heat Map Studio</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">Explore the map</p>
             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1">
-              From State Averages to Local Markets
+              From state averages to local Markets
             </h2>
             <p class="text-sm text-accel-muted mt-2">
-              Start at the state level, then transition into the 720 Accel Marketplace Markets—or click any state—to see how household energy burden varies inside state borders and which anchor Markets hold the weight of the indicator. Switch to 3D for extruded comparison and gold peer arcs.
-            </p>
+              Start with the states, then switch to the 720 Accel Marketplace Markets, or click any state, to see how household energy burden varies within a state and which Markets shape its average. Select a metro or Market to see its three most similar peers, shown with gold arcs.</p>
           </div>
           <button type="button" id="energyTransitionBtn" class="px-4 py-2.5 rounded-md bg-accel-blue text-white text-xs font-semibold hover:bg-accel-teal transition-colors whitespace-nowrap self-start lg:self-auto">
             Transition: States &rarr; Markets
@@ -176,7 +206,7 @@
 
             <div class="seg" role="group" aria-label="Energy or competitiveness metric">
               <button type="button" data-em-metric="f13" aria-pressed="true" class="bg-accel-blue text-white">Energy Burden (%)</button>
-              <button type="button" data-em-metric="f04" aria-pressed="false" class="text-accel-ink">Ind. Rate (¢/kWh)</button>
+              <button type="button" data-em-metric="f04" aria-pressed="false" class="text-accel-ink">Industrial electricity price</button>
               <button type="button" data-em-metric="cbi" aria-pressed="false" class="text-accel-ink">2027.1 CBI</button>
             </div>
 
@@ -208,12 +238,12 @@
 
           <!-- Quick State Drill-Down Pills -->
           <div class="flex flex-wrap items-center gap-1.5 pt-3 text-xs">
-            <span class="text-accel-muted font-semibold mr-1">Explore wide-spread states:</span>
-            <button type="button" data-quick-state="02" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Alaska (12.8 pp)</button>
-            <button type="button" data-quick-state="30" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Montana (5.4 pp)</button>
-            <button type="button" data-quick-state="08" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Colorado (4.2 pp)</button>
-            <button type="button" data-quick-state="41" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Oregon (3.7 pp)</button>
-            <button type="button" data-quick-state="48" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Texas (2.9 pp)</button>
+            <span class="text-accel-muted font-semibold mr-1">States with big local gaps:</span>
+            <button type="button" data-quick-state="02" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Alaska (12.8 pt gap)</button>
+            <button type="button" data-quick-state="30" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Montana (5.4 pt gap)</button>
+            <button type="button" data-quick-state="08" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Colorado (4.2 pt gap)</button>
+            <button type="button" data-quick-state="41" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Oregon (3.7 pt gap)</button>
+            <button type="button" data-quick-state="48" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Texas (2.9 pt gap)</button>
             <button type="button" data-quick-state="06" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">California</button>
             <button type="button" data-quick-state="25" class="min-h-[34px] px-2.5 py-1 rounded-full border border-accel-border text-accel-navy hover:bg-accel-ice">Massachusetts</button>
           </div>
@@ -237,152 +267,133 @@
       </div>
     </section>
 
-    <!-- Section 1: Industrial Price vs Household Burden -->
-    <section id="divergence" class="border-b border-accel-border bg-white py-10 sm:py-14">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="editorial-rule pt-4 mb-6 max-w-3xl">
-          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">1. Comparing the Two Energy Measures</p>
-          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1">
-            Why State Industrial Electricity Rates and Local Household Energy Burden Diverge
-          </h2>
-          <p class="text-sm text-accel-muted mt-2">
-            The published 2027.1 CBI uses EIA’s state-level industrial retail electricity price (cents/kWh) to capture commercial power costs. County-level DOE LEAD data measures a distinct economic reality: total household spending on electricity (67.2% of U.S. residential energy spend), natural gas (26.8%), and heating oil, propane, or other fuels (6.0%) as a share of household income. Across 387 metros, the two measures are effectively uncorrelated (<strong>r = &minus;0.045</strong>; <strong>r = &minus;0.088</strong> across 50 states and D.C.).
+    <!-- Section 1 -->
+    <section id="divergence" class="border-t border-accel-border bg-white py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8 sm:mb-10">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">Finding 1</p>
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-accel-navy mt-2 leading-tight">Business electricity prices don't predict household energy costs</h2>
+          <p class="text-base sm:text-lg text-accel-muted mt-4 leading-relaxed">
+            The 2027.1 CBI measures the price industrial customers pay for electricity in each state. Household energy burden measures something different: the share of household income spent on electricity, natural gas, and heating fuels. Across metros, the two are essentially unrelated.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
-          <div class="lg:col-span-3 rounded-xl border border-accel-border bg-white p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-sm font-bold text-accel-navy">Industrial Power Rate vs. Household Energy Burden</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 sm:gap-8 items-start">
+          <div class="lg:col-span-3 rounded-2xl border border-accel-border bg-white p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <h3 class="text-base font-bold text-accel-navy">Business electricity price and household energy burden</h3>
               <div class="seg" role="group" aria-label="Scatter cohort">
                 <button type="button" data-scatter-mode="markets" aria-pressed="true" class="bg-accel-navy text-white">Markets</button>
                 <button type="button" data-scatter-mode="metros" aria-pressed="false" class="text-accel-ink">Metros</button>
               </div>
             </div>
+            <p class="text-sm text-accel-muted mb-4">Each dot is one area. If the two measures moved together, the dots would form a clear line. They do not.</p>
             <div class="h-[340px] sm:h-[380px]">
               <canvas id="chartF04vsF13"></canvas>
             </div>
-            <p class="text-[11px] text-accel-muted mt-2">
-              Note: Chart displays Markets up to 12% burden for readability; remote rural Alaska Markets extend to 15.26% (Unalaska, AK). Sources: U.S. EIA Electric Power Annual Table 4 (2024); U.S. DOE LEAD Tool (2022).
-            </p>
+            <p class="text-xs text-accel-muted mt-3">A few remote Alaska Markets with very high household burden are left off this chart so the rest is easier to read. Sources: U.S. EIA (2024); U.S. DOE LEAD Tool (2022).</p>
           </div>
 
-          <div class="lg:col-span-2 grid grid-cols-1 gap-3.5">
-            <div class="rounded-lg border border-accel-border p-4 bg-white">
-              <div class="text-xs font-bold uppercase tracking-wider text-accel-blue">High Rate, Low Burden</div>
-              <p class="text-xs text-accel-ink mt-1.5 leading-relaxed">
-                <strong>California (21.53¢/kWh industrial, 1.61% burden)</strong> and <strong>Hawaii (34.13¢, 2.13%)</strong> carry the nation’s highest industrial electricity rates, yet mild climates and higher household incomes keep residential energy spending below the 2.21% U.S. average. High-income coastal metros such as <strong>Boston (2.47% vs. 18.19¢)</strong> and <strong>Washington, D.C. (1.09% vs. 10.80¢)</strong> follow a similar pattern.
-              </p>
+          <div class="lg:col-span-2 grid grid-cols-1 gap-4">
+            <div class="rounded-2xl border border-accel-border p-5 bg-white">
+              <h3 class="text-base font-bold text-accel-navy">High business prices, low household burden</h3>
+              <p class="text-sm sm:text-base text-accel-ink mt-2 leading-relaxed">California and Hawaii have the nation's highest industrial electricity prices, yet mild climates and higher incomes keep household energy spending below the U.S. average of 2.2%.</p>
             </div>
-            <div class="rounded-lg border border-accel-border p-4 bg-white">
-              <div class="text-xs font-bold uppercase tracking-wider text-accel-navy">Low Rate, High Burden</div>
-              <p class="text-xs text-accel-ink mt-1.5 leading-relaxed">
-                Interior and rural states with inexpensive grid power—such as <strong>Montana (7.59¢)</strong>, <strong>Nebraska (7.66¢)</strong>, <strong>West Virginia (7.81¢, 3.09% state burden)</strong>, and <strong>Oklahoma (5.84¢, 2.96%)</strong>—still experience heavy household energy burdens in rural Markets (4.5%–7.8%) due to extreme heating or cooling loads, older housing stock, and lower incomes.
-              </p>
+            <div class="rounded-2xl border border-accel-border p-5 bg-white">
+              <h3 class="text-base font-bold text-accel-navy">Low business prices, high household burden</h3>
+              <p class="text-sm sm:text-base text-accel-ink mt-2 leading-relaxed">Montana, Nebraska, West Virginia, and Oklahoma have inexpensive power, but many of their rural Markets spend 4.5% to 7.8% of household income on energy, because of harsh heating or cooling needs, older homes, and lower incomes.</p>
             </div>
-            <div class="rounded-lg border border-accel-border p-4 bg-white">
-              <div class="text-xs font-bold uppercase tracking-wider text-accel-teal">Double Advantage</div>
-              <p class="text-xs text-accel-ink mt-1.5 leading-relaxed">
-                <strong>Washington (6.61¢, 1.45% burden)</strong>, <strong>Utah (7.86¢, 1.66%)</strong>, and <strong>Colorado (8.62¢, 1.72%)</strong> pair low industrial electricity prices with low household energy burdens—especially in hydro- or gas-supported metro corridors such as Seattle–Tacoma (1.35%), Salt Lake City (1.59%), and Denver–Aurora (1.54%).
-              </p>
+            <div class="rounded-2xl border border-accel-border p-5 bg-white">
+              <h3 class="text-base font-bold text-accel-navy">Low on both</h3>
+              <p class="text-sm sm:text-base text-accel-ink mt-2 leading-relaxed">Washington, Utah, and Colorado combine low industrial electricity prices with low household energy burdens.</p>
             </div>
-            <div class="rounded-lg border border-accel-border p-4 bg-accel-ice">
-              <div class="text-xs font-bold uppercase tracking-wider text-accel-navy">Double Pressure (Fuel Oil &amp; Propane)</div>
-              <p class="text-xs text-accel-ink mt-1.5 leading-relaxed">
-                Northern New England and remote Alaska face both elevated power rates and heavy reliance on delivered heating fuels. Non-gas heating fuels account for <strong>45.3%</strong> of residential energy spending in <strong>Maine (3.95% burden)</strong>, <strong>40.3%</strong> in <strong>Vermont (3.80%)</strong>, <strong>30.3%</strong> in <strong>New Hampshire (3.31%)</strong>, and <strong>26.6%</strong> in <strong>Alaska (3.17%)</strong>.
-              </p>
+            <div class="rounded-2xl border border-accel-border p-5 bg-accel-ice">
+              <h3 class="text-base font-bold text-accel-navy">High on both</h3>
+              <p class="text-sm sm:text-base text-accel-ink mt-2 leading-relaxed">Northern New England and remote Alaska face higher power prices and rely heavily on delivered heating fuels such as heating oil and propane. In Maine, those fuels are 45% of home energy spending.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Section 2: Within-State Dispersion & Market Weight -->
-    <section id="within-state" class="border-b border-accel-border bg-white py-10 sm:py-14">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="editorial-rule pt-4 mb-6 max-w-3xl">
-          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">2. Within-State Dispersion &amp; Market Weight</p>
-          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1">
-            Which Markets Hold the Weight of Each State’s Energy Profile
-          </h2>
-          <p class="text-sm text-accel-muted mt-2">
-            Because county-level energy burden is aggregated weighted by occupied housing units, each state’s headline figure is heavily anchored by its largest metropolitan Markets—even when rural Markets in the same state face two to five times the household burden.
+    <!-- Section 2 -->
+    <section id="within-state" class="border-t border-accel-border bg-white py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8 sm:mb-10">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">Finding 2</p>
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-accel-navy mt-2 leading-tight">State averages hide big local differences</h2>
+          <p class="text-base sm:text-lg text-accel-muted mt-4 leading-relaxed">
+            A state's household energy figure is an average weighted by the number of homes. Large metro Markets hold most of a state's homes, so they pull the state average toward their own, even when rural Markets in the same state spend two to five times as much of their income on energy.
           </p>
         </div>
 
-        <!-- Urban / Micro / Rural Summary Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div class="rounded-lg border border-accel-border p-4 bg-white">
-            <div class="text-xs font-semibold text-accel-blue">Metro Markets (n = 342)</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">2.79%</div>
-            <p class="text-xs text-accel-muted mt-1.5">Lowest average burden across Market types. Higher household incomes, denser multifamily housing, and broader natural gas access anchor most state averages downward.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-10">
+          <div class="rounded-2xl border border-accel-border p-6 bg-white">
+            <div class="text-sm font-semibold text-accel-blue">Metro Markets (342)</div>
+            <div class="font-serif text-4xl font-bold text-accel-navy mt-2">2.79%</div>
+            <p class="text-sm sm:text-base text-accel-muted mt-2 leading-relaxed">Lowest average burden. Higher incomes and wider natural gas access help.</p>
           </div>
-          <div class="rounded-lg border border-accel-border p-4 bg-white">
-            <div class="text-xs font-semibold text-accel-teal">Micropolitan Markets (n = 201)</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">3.48%</div>
-            <p class="text-xs text-accel-muted mt-1.5">Intermediate burden—roughly 0.69 percentage points above metro Markets—reflecting smaller regional service centers with more detached single-family homes.</p>
+          <div class="rounded-2xl border border-accel-border p-6 bg-white">
+            <div class="text-sm font-semibold text-accel-teal">Small-town Markets (201)</div>
+            <div class="font-serif text-4xl font-bold text-accel-navy mt-2">3.48%</div>
+            <p class="text-sm sm:text-base text-accel-muted mt-2 leading-relaxed">Micropolitan Markets, centered on smaller regional towns.</p>
           </div>
-          <div class="rounded-lg border border-accel-border p-4 bg-accel-ice">
-            <div class="text-xs font-semibold text-accel-navy">Rural / Noncore Markets (n = 173)</div>
-            <div class="font-serif text-3xl font-bold text-accel-navy mt-1">4.53%</div>
-            <p class="text-xs text-accel-muted mt-1.5">Highest household energy strain—1.74 percentage points above metro Markets—driven by propane and heating-oil dependence, older housing, and lower median incomes.</p>
+          <div class="rounded-2xl border border-accel-border p-6 bg-accel-ice">
+            <div class="text-sm font-semibold text-accel-navy">Rural Markets (173)</div>
+            <div class="font-serif text-4xl font-bold text-accel-navy mt-2">4.53%</div>
+            <p class="text-sm sm:text-base text-accel-muted mt-2 leading-relaxed">Highest burden, about 1.7 percentage points above metro Markets.</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div class="rounded-xl border border-accel-border bg-white p-4 sm:p-5">
-            <h3 class="text-sm font-bold text-accel-navy mb-1">Widest Within-State Market Spreads (Top 12 States)</h3>
-            <p class="text-xs text-accel-muted mb-3">State averages cluster near each state’s lowest-burden metro Market while rural Markets sit far higher.</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-start">
+          <div class="rounded-2xl border border-accel-border bg-white p-5 sm:p-6">
+            <h3 class="text-base font-bold text-accel-navy mb-1">States with the widest gaps between Markets</h3>
+            <p class="text-sm text-accel-muted mb-4">In each state, the state average sits close to its lowest-burden Market, while the highest-burden Market is far above.</p>
             <div class="h-[380px]">
               <canvas id="chartWithinStateSpread"></canvas>
             </div>
           </div>
 
-          <div class="rounded-xl border border-accel-border bg-white p-4 sm:p-5">
-            <h3 class="text-sm font-bold text-accel-navy mb-1">Anchor Markets Carrying State Weight</h3>
-            <p class="text-xs text-accel-muted mb-3">In multi-Market states, a single anchor Market often represents 55%–81% of state residents, pulling the state average close to its own burden.</p>
+          <div class="rounded-2xl border border-accel-border bg-white p-5 sm:p-6">
+            <h3 class="text-base font-bold text-accel-navy mb-1">The Market that shapes each state's average</h3>
+            <p class="text-sm text-accel-muted mb-4">In many states, one large Market is home to most residents, so the state average closely follows that Market.</p>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse">
+              <table class="w-full text-sm text-left border-collapse">
                 <thead>
                   <tr class="border-b border-accel-border text-accel-muted">
-                    <th class="py-2 pr-2 font-semibold">State</th>
-                    <th class="py-2 px-2 font-semibold">Anchor Market</th>
-                    <th class="py-2 px-2 font-semibold text-right">State Share</th>
-                    <th class="py-2 px-2 font-semibold text-right">Anchor vs. State</th>
-                    <th class="py-2 pl-2 font-semibold text-right">State High</th>
+                    <th class="py-2.5 pr-2 font-semibold">State</th>
+                    <th class="py-2.5 px-2 font-semibold">Largest Market</th>
+                    <th class="py-2.5 px-2 font-semibold text-right">Share of state residents</th>
+                    <th class="py-2.5 pl-2 font-semibold text-right">Highest Market burden</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-accel-border/60">
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">UT</td><td class="py-2 px-2">Salt Lake City, UT</td><td class="py-2 px-2 text-right font-semibold">81.0%</td><td class="py-2 px-2 text-right">1.59% vs. 1.66%</td><td class="py-2 pl-2 text-right text-accel-muted">3.30%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">MA</td><td class="py-2 px-2">Boston, MA&ndash;NH</td><td class="py-2 px-2 text-right font-semibold">79.6%</td><td class="py-2 px-2 text-right">2.47% vs. 2.53%</td><td class="py-2 pl-2 text-right text-accel-muted">3.91%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">AZ</td><td class="py-2 px-2">Phoenix&ndash;Mesa&ndash;Scottsdale, AZ</td><td class="py-2 px-2 text-right font-semibold">69.3%</td><td class="py-2 px-2 text-right">1.91% vs. 1.99%</td><td class="py-2 pl-2 text-right text-accel-muted">3.74%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">IL</td><td class="py-2 px-2">Chicago, IL</td><td class="py-2 px-2 text-right font-semibold">68.4%</td><td class="py-2 px-2 text-right">2.15% vs. 2.35%</td><td class="py-2 pl-2 text-right text-accel-muted">4.74%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">WA</td><td class="py-2 px-2">Seattle&ndash;Tacoma, WA</td><td class="py-2 px-2 text-right font-semibold">67.0%</td><td class="py-2 px-2 text-right">1.35% vs. 1.45%</td><td class="py-2 pl-2 text-right text-accel-muted">2.70%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">MN</td><td class="py-2 px-2">Minneapolis, MN</td><td class="py-2 px-2 text-right font-semibold">57.9%</td><td class="py-2 px-2 text-right">1.81% vs. 2.27%</td><td class="py-2 pl-2 text-right text-accel-muted">6.11%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">NY</td><td class="py-2 px-2">New York City, NY</td><td class="py-2 px-2 text-right font-semibold">57.6%</td><td class="py-2 px-2 text-right">2.27% vs. 2.33%</td><td class="py-2 pl-2 text-right text-accel-muted">3.71%</td></tr>
-                  <tr><td class="py-2 pr-2 font-semibold text-accel-navy">OR</td><td class="py-2 px-2">Portland area, OR</td><td class="py-2 px-2 text-right font-semibold">57.2%</td><td class="py-2 px-2 text-right">1.63% vs. 1.76%</td><td class="py-2 pl-2 text-right text-accel-muted">5.37%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">UT</td><td class="py-2.5 px-2">Salt Lake City, UT</td><td class="py-2.5 px-2 text-right font-semibold">81.0%</td><td class="py-2.5 pl-2 text-right text-accel-muted">3.30%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">MA</td><td class="py-2.5 px-2">Boston, MA&ndash;NH</td><td class="py-2.5 px-2 text-right font-semibold">79.6%</td><td class="py-2.5 pl-2 text-right text-accel-muted">3.91%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">AZ</td><td class="py-2.5 px-2">Phoenix&ndash;Mesa&ndash;Scottsdale, AZ</td><td class="py-2.5 px-2 text-right font-semibold">69.3%</td><td class="py-2.5 pl-2 text-right text-accel-muted">3.74%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">IL</td><td class="py-2.5 px-2">Chicago, IL</td><td class="py-2.5 px-2 text-right font-semibold">68.4%</td><td class="py-2.5 pl-2 text-right text-accel-muted">4.74%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">WA</td><td class="py-2.5 px-2">Seattle&ndash;Tacoma, WA</td><td class="py-2.5 px-2 text-right font-semibold">67.0%</td><td class="py-2.5 pl-2 text-right text-accel-muted">2.70%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">MN</td><td class="py-2.5 px-2">Minneapolis, MN</td><td class="py-2.5 px-2 text-right font-semibold">57.9%</td><td class="py-2.5 pl-2 text-right text-accel-muted">6.11%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">NY</td><td class="py-2.5 px-2">New York City, NY</td><td class="py-2.5 px-2 text-right font-semibold">57.6%</td><td class="py-2.5 pl-2 text-right text-accel-muted">3.71%</td></tr>
+                  <tr><td class="py-2.5 pr-2 font-semibold text-accel-navy">OR</td><td class="py-2.5 px-2">Portland area, OR</td><td class="py-2.5 px-2 text-right font-semibold">57.2%</td><td class="py-2.5 pl-2 text-right text-accel-muted">5.37%</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="text-[11px] text-accel-muted mt-3">
-              Population shares reflect Census Vintage 2025 Market totals. Click any state in the Interactive Map Studio above to inspect all Markets within that state.
-            </p>
+            <p class="text-xs text-accel-muted mt-4">To see every Market in a state, click that state on the map above.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Section 3: Relating Energy to Regional Competitiveness (Published 2027.1 CBI) -->
-    <section id="competitiveness" class="border-b border-accel-border bg-white py-10 sm:py-14">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="editorial-rule pt-4 mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <!-- Section 3 -->
+    <section id="competitiveness" class="border-t border-accel-border bg-white py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8 sm:mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div class="max-w-3xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">3. Energy &amp; Regional Competitiveness</p>
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-1">
-              How Household Energy Burden Relates to Published 2027.1 CBI Performance
-            </h2>
-            <p class="text-sm text-accel-muted mt-2">
-              Comparing both energy measures against the <strong>published 2027.1 Regional CBI</strong> (36 indicators, unchanged) reveals a striking contrast: state industrial electricity price tracks closely with Business Tax &amp; Cost but shows almost no link to overall competitiveness, whereas lower household energy burden aligns strongly with higher Composite CBI, Economic Agents, and Desired Outcomes across both metros and Markets.
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">Finding 3</p>
+            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-accel-navy mt-2 leading-tight">Lower household energy burden goes with stronger competitiveness</h2>
+            <p class="text-base sm:text-lg text-accel-muted mt-4 leading-relaxed">
+              Metros and Markets where households spend a smaller share of income on energy tend to have higher published 2027.1 CBI scores. The link is clearest for household income and economic opportunity. Business electricity prices, by contrast, say little about overall competitiveness.
             </p>
           </div>
           <div class="seg self-start lg:self-auto" role="group" aria-label="Competitiveness cohort">
@@ -391,187 +402,130 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <div class="rounded-xl border border-accel-border bg-white p-4 sm:p-5">
-            <h3 class="text-sm font-bold text-accel-navy mb-1">Correlation with Published 2027.1 CBI Scores</h3>
-            <p class="text-xs text-accel-muted mb-3">Negative r means lower energy cost or burden aligns with a higher 2027.1 competitiveness score.</p>
-            <div class="h-[340px]">
-              <canvas id="chartCompetitivenessCorr"></canvas>
-            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 mb-10">
+          <div class="rounded-2xl border border-accel-ice bg-accel-ice p-6 sm:p-7">
+            <div class="text-sm font-semibold text-accel-teal">Metros with the lowest household burden</div>
+            <div class="font-serif text-4xl font-bold text-accel-navy mt-2">57.9</div>
+            <p class="text-sm text-accel-muted mt-1">Average 2027.1 CBI score &middot; average burden 1.8%</p>
           </div>
-          <div class="rounded-xl border border-accel-border bg-white p-4 sm:p-5">
-            <h3 class="text-sm font-bold text-accel-navy mb-1">Household Energy Burden vs. Published 2027.1 Composite CBI</h3>
-            <p class="text-xs text-accel-muted mb-3">Regions with lower household energy burdens consistently achieve stronger overall competitiveness.</p>
-            <div class="h-[340px]">
-              <canvas id="chartBurdenVsCbi"></canvas>
-            </div>
+          <div class="rounded-2xl border border-accel-border bg-white p-6 sm:p-7">
+            <div class="text-sm font-semibold text-accel-teal">Metros with the highest household burden</div>
+            <div class="font-serif text-4xl font-bold text-accel-navy mt-2">44.6</div>
+            <p class="text-sm text-accel-muted mt-1">Average 2027.1 CBI score &middot; average burden 3.4%</p>
           </div>
         </div>
 
-        <!-- Quartile Comparison Table -->
-        <div class="rounded-xl border border-accel-border bg-white p-4 sm:p-5 mb-6">
-          <h3 class="text-sm font-bold text-accel-navy mb-1">Published 2027.1 Competitiveness by Energy Burden Quartile</h3>
-          <p class="text-xs text-accel-muted mb-3">Comparing the lowest-burden quartile (Q1) against the highest-burden quartile (Q4) across 387 metros and 716 scored Markets.</p>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="rounded-2xl border border-accel-border bg-white p-5 sm:p-6 mb-10">
+          <h3 class="text-base font-bold text-accel-navy mb-1">Household energy burden and the 2027.1 CBI score</h3>
+          <p class="text-sm text-accel-muted mb-4">Each dot is one area. The downward slope shows that scores tend to be lower where household energy burden is higher.</p>
+          <div class="h-[340px] sm:h-[400px]">
+            <canvas id="chartBurdenVsCbi"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+          <div class="rounded-2xl border border-accel-border bg-white p-6">
+            <h3 class="text-base font-bold text-accel-navy">What low household burden tends to come with</h3>
+            <ul class="mt-3 space-y-3 text-sm sm:text-base text-accel-ink leading-relaxed list-disc pl-5">
+              <li>Higher incomes. Low-burden metros lead high-burden metros by 30 points on Affluence &amp; Income.</li>
+              <li>Broader inclusion. Among Markets, low-burden Markets score about 14 points higher on Economic Inclusion.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl border border-accel-border bg-white p-6">
+            <h3 class="text-base font-bold text-accel-navy">What to keep in mind</h3>
+            <ul class="mt-3 space-y-3 text-sm sm:text-base text-accel-ink leading-relaxed list-disc pl-5">
+              <li>Low business costs don't guarantee affordable household energy. High-burden metros actually score slightly higher on Business Tax &amp; Cost.</li>
+              <li>High household energy costs can make it harder to attract and keep workers, especially in rural Markets.</li>
+              <li>Finding high-burden Markets inside states with low power prices shows where home weatherization and energy upgrades could help most.</li>
+            </ul>
+          </div>
+        </div>
+
+        <details class="mt-8 rounded-2xl border border-accel-border bg-white p-5 sm:p-6">
+          <summary class="cursor-pointer text-base font-semibold text-accel-navy">More detail: scores and the strength of each relationship</summary>
+          <div class="mt-5 overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
               <thead>
                 <tr class="border-b border-accel-border text-accel-muted">
-                  <th class="py-2 pr-3 font-semibold">Cohort &amp; Quartile</th>
-                  <th class="py-2 px-2 font-semibold text-right">Avg Burden</th>
-                  <th class="py-2 px-2 font-semibold text-right">2027.1 CBI</th>
-                  <th class="py-2 px-2 font-semibold text-right">Foundations</th>
-                  <th class="py-2 px-2 font-semibold text-right">Agents</th>
-                  <th class="py-2 px-2 font-semibold text-right">Outcomes</th>
-                  <th class="py-2 px-2 font-semibold text-right">Tax &amp; Cost (1A)</th>
-                  <th class="py-2 px-2 font-semibold text-right">Affluence (3B)</th>
-                  <th class="py-2 pl-2 font-semibold text-right">Inclusion (3C)</th>
+                  <th class="py-2.5 pr-3 font-semibold">Group</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Average burden</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">2027.1 CBI</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Foundations</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Agents</th>
+                  <th class="py-2.5 pl-2 font-semibold text-right">Outcomes</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-accel-border/60">
-                <tr class="bg-accel-ice/60">
-                  <td class="py-2.5 pr-3 font-semibold text-accel-navy">Metros &mdash; Lowest Burden (Q1, n=96)</td>
-                  <td class="py-2.5 px-2 text-right font-semibold text-accel-blue">1.8%</td>
-                  <td class="py-2.5 px-2 text-right font-bold text-accel-navy">57.9</td>
-                  <td class="py-2.5 px-2 text-right">55.6</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">56.8</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">63.8</td>
-                  <td class="py-2.5 px-2 text-right">59.4</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">66.7</td>
-                  <td class="py-2.5 pl-2 text-right">64.7</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-3 font-semibold text-accel-navy">Metros &mdash; Highest Burden (Q4, n=96)</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">3.4%</td>
-                  <td class="py-2.5 px-2 text-right font-bold text-accel-muted">44.6</td>
-                  <td class="py-2.5 px-2 text-right font-semibold text-accel-teal">58.2</td>
-                  <td class="py-2.5 px-2 text-right">36.9</td>
-                  <td class="py-2.5 px-2 text-right">43.0</td>
-                  <td class="py-2.5 px-2 text-right font-semibold text-accel-teal">68.3</td>
-                  <td class="py-2.5 px-2 text-right">36.4</td>
-                  <td class="py-2.5 pl-2 text-right">57.7</td>
-                </tr>
-                <tr class="bg-accel-ice/60">
-                  <td class="py-2.5 pr-3 font-semibold text-accel-navy">Markets &mdash; Lowest Burden (Q1, n=179)</td>
-                  <td class="py-2.5 px-2 text-right font-semibold text-accel-blue">2.2%</td>
-                  <td class="py-2.5 px-2 text-right font-bold text-accel-navy">60.1</td>
-                  <td class="py-2.5 px-2 text-right">58.6</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">59.6</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">64.2</td>
-                  <td class="py-2.5 px-2 text-right">66.3</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">57.3</td>
-                  <td class="py-2.5 pl-2 text-right font-semibold">73.1</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-3 font-semibold text-accel-navy">Markets &mdash; Highest Burden (Q4, n=179)</td>
-                  <td class="py-2.5 px-2 text-right font-semibold">4.9%</td>
-                  <td class="py-2.5 px-2 text-right font-bold text-accel-muted">46.5</td>
-                  <td class="py-2.5 px-2 text-right">57.0</td>
-                  <td class="py-2.5 px-2 text-right">37.6</td>
-                  <td class="py-2.5 px-2 text-right">49.3</td>
-                  <td class="py-2.5 px-2 text-right">65.0</td>
-                  <td class="py-2.5 px-2 text-right">45.1</td>
-                  <td class="py-2.5 pl-2 text-right">59.3</td>
-                </tr>
+                <tr><td class="py-2.5 pr-3 font-semibold text-accel-navy">Metros, lowest-burden quarter (96)</td><td class="py-2.5 px-2 text-right">1.8%</td><td class="py-2.5 px-2 text-right font-bold text-accel-navy">57.9</td><td class="py-2.5 px-2 text-right">55.6</td><td class="py-2.5 px-2 text-right">56.8</td><td class="py-2.5 pl-2 text-right">63.8</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold text-accel-navy">Metros, highest-burden quarter (96)</td><td class="py-2.5 px-2 text-right">3.4%</td><td class="py-2.5 px-2 text-right font-bold text-accel-navy">44.6</td><td class="py-2.5 px-2 text-right">58.2</td><td class="py-2.5 px-2 text-right">36.9</td><td class="py-2.5 pl-2 text-right">43.0</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold text-accel-navy">Markets, lowest-burden quarter (179)</td><td class="py-2.5 px-2 text-right">2.2%</td><td class="py-2.5 px-2 text-right font-bold text-accel-navy">60.1</td><td class="py-2.5 px-2 text-right">58.6</td><td class="py-2.5 px-2 text-right">59.6</td><td class="py-2.5 pl-2 text-right">64.2</td></tr>
+                <tr><td class="py-2.5 pr-3 font-semibold text-accel-navy">Markets, highest-burden quarter (179)</td><td class="py-2.5 px-2 text-right">4.9%</td><td class="py-2.5 px-2 text-right font-bold text-accel-navy">46.5</td><td class="py-2.5 px-2 text-right">57.0</td><td class="py-2.5 px-2 text-right">37.6</td><td class="py-2.5 pl-2 text-right">49.3</td></tr>
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- Balanced Strengths & Weaknesses Takeaways -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="rounded-xl border border-accel-border bg-white p-5">
-            <h3 class="text-sm font-bold text-accel-navy">Competitive Strengths Captured by Low Household Burden</h3>
-            <ul class="mt-2.5 space-y-2 text-xs text-accel-ink leading-relaxed list-disc pl-4">
-              <li><strong>Income depth and innovation capacity:</strong> Lowest-burden metros lead highest-burden metros by <strong>+13.3 points</strong> on published 2027.1 Composite CBI (57.9 vs. 44.6), driven by a <strong>+19.9-point</strong> edge in Economic Agents and a <strong>+30.3-point</strong> edge in Affluence &amp; Income.</li>
-              <li><strong>Broad-based Market inclusion:</strong> Among the 716 scored Markets, lowest-burden Markets outperform highest-burden Markets by <strong>+13.6 points</strong> on Composite CBI (60.1 vs. 46.5) and <strong>+13.8 points</strong> on Economic Inclusion (73.1 vs. 59.3; r = &minus;0.303).</li>
-              <li><strong>Resilience despite high tariff rates:</strong> High-productivity coastal Markets absorb steep industrial electricity rates without letting utility bills erode household purchasing power—a competitive buffer that state-level kWh prices miss.</li>
-            </ul>
+          <h3 class="text-base font-bold text-accel-navy mt-8 mb-1">How strongly each energy measure relates to 2027.1 scores</h3>
+          <p class="text-sm text-accel-muted mb-4">Each bar shows a correlation, a number from &minus;1 to +1. A bar to the left of zero means that lower energy costs or burdens go with higher scores. A bar near zero means little relationship.</p>
+          <div class="h-[340px]">
+            <canvas id="chartCompetitivenessCorr"></canvas>
           </div>
-          <div class="rounded-xl border border-accel-border bg-white p-5">
-            <h3 class="text-sm font-bold text-accel-navy">Trade-Offs and Vulnerabilities in High-Burden Markets</h3>
-            <ul class="mt-2.5 space-y-2 text-xs text-accel-ink leading-relaxed list-disc pl-4">
-              <li><strong>Low business costs do not guarantee household affordability:</strong> Highest-burden metros actually score <em>higher</em> on Business Tax &amp; Cost (<strong>68.3 vs. 59.4</strong>; r = +0.156) and Livability &amp; Safety (r = +0.226). Cheap commercial power and low state taxes are real site-selection strengths, yet they can coexist with acute residential energy strain.</li>
-              <li><strong>Workforce retention risk in rural Markets:</strong> With rural/noncore Markets averaging <strong>4.53%</strong> household energy burden—and low-income households nationwide paying <strong>6.02%</strong>—high heating and cooling costs act as an ongoing cost-of-living drag on talent attraction.</li>
-              <li><strong>Targeted modernization opportunity:</strong> Identifying high-burden Markets inside otherwise low-rate states pinpoints where weatherization, heat-pump or gas-line expansion, and grid upgrades yield the greatest competitive return.</li>
-            </ul>
-          </div>
-        </div>
+        </details>
       </div>
     </section>
 
-    <!-- Section 4: Methodology & CBI 2027.2 Subscription CTA -->
-    <section id="subscribe-cbi" class="bg-white py-10 sm:py-14">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div class="lg:col-span-7">
-            <div class="editorial-rule pt-4">
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">4. Data &amp; 2027.2 Roadmap</p>
-              <h2 class="font-serif text-2xl font-bold text-accel-navy mt-1">Methodology &amp; Integration into CBI 2027.2</h2>
-              <p class="text-sm text-accel-muted mt-3 leading-relaxed">
-                <strong>Household Energy Burden (% Income):</strong> Derived from the U.S. Department of Energy Low-Income Energy Affordability Data (LEAD) Tool (2022 ACS 5-Year PUMS calibrated to 2022 EIA Form-861 and Form-176). Measures average annual household spending on electricity, natural gas, and other heating fuels divided by average annual household income, aggregated from 3,222 counties weighted by occupied housing units. Covers all 387 U.S. metros and all 716 scored Accel Marketplace Markets.
-              </p>
-              <p class="text-sm text-accel-muted mt-3 leading-relaxed">
-                <strong>Industrial Retail Electricity Price (¢/kWh):</strong> U.S. Energy Information Administration (EIA), Electric Power Annual, Table 4 (2024), average industrial retail electricity price by state (population-weighted for multi-state metros). Currently published in the 2027.1 Regional CBI under <em>1A. Business Tax &amp; Cost</em>.
-              </p>
-              <p class="text-sm text-accel-muted mt-3 leading-relaxed">
-                <strong>Upcoming 2027.2 Release:</strong> County-level household energy burden will be incorporated into the upcoming <strong>2027.2 Regional CBI</strong> alongside other scheduled data updates. Published 2027.1 scores and rankings remain unchanged.
-              </p>
+    <!-- Data and methodology, kept lower on the page -->
+    <section id="methodology-energy" class="border-t border-accel-border bg-white py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accel-blue">About the data</p>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-2">Sources, definitions, and peers</h2>
+          <dl class="mt-6 space-y-5 text-base text-accel-muted leading-relaxed">
+            <div>
+              <dt class="font-semibold text-accel-navy">Household energy burden</dt>
+              <dd class="mt-1">The share of household income spent on electricity, natural gas, and other heating fuels. Source: U.S. Department of Energy LEAD Tool (2022), built from county data for 3,222 counties and combined using the number of occupied homes. It covers all 387 metros and all 716 scored Markets.</dd>
             </div>
-          </div>
-
-          <!-- CBI Subscription Card (Leads to CBI Updates) -->
-          <div class="lg:col-span-5 rounded-xl border-2 border-accel-blue/25 bg-accel-ice/60 p-6">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accel-blue">Regional CBI Updates</p>
-            <h2 class="font-serif text-2xl font-bold text-accel-navy mt-1">Subscribe for CBI 2027.2</h2>
-            <p class="text-xs text-accel-muted mt-2 leading-relaxed">
-              Be notified when the upcoming <strong>2027.2 Regional Competitive Benchmark Index</strong>—including county-level household energy burden—and future Accel Analysis research are released.
-            </p>
-            <form id="energySubForm" class="mt-4 space-y-3" novalidate>
-              <div>
-                <label for="energySubName" class="block text-xs font-semibold text-accel-navy mb-1">Name <span class="text-accel-blue">*</span></label>
-                <input id="energySubName" name="name" type="text" autocomplete="name" required class="w-full rounded-md border border-accel-field bg-white px-3 py-2 text-sm text-accel-ink">
-                <p id="energySubNameErr" class="text-xs text-red-700 mt-1 hidden" role="alert"></p>
-              </div>
-              <div>
-                <label for="energySubEmail" class="block text-xs font-semibold text-accel-navy mb-1">Email <span class="text-accel-blue">*</span></label>
-                <input id="energySubEmail" name="email" type="email" inputmode="email" autocomplete="email" required class="w-full rounded-md border border-accel-field bg-white px-3 py-2 text-sm text-accel-ink">
-                <p id="energySubEmailErr" class="text-xs text-red-700 mt-1 hidden" role="alert"></p>
-              </div>
-              <div>
-                <label for="energySubOrg" class="block text-xs font-semibold text-accel-navy mb-1">Organization <span class="font-normal text-accel-muted">(optional)</span></label>
-                <input id="energySubOrg" name="organization" type="text" autocomplete="organization" class="w-full rounded-md border border-accel-field bg-white px-3 py-2 text-sm text-accel-ink">
-              </div>
-              <div class="hp-field" aria-hidden="true">
-                <label for="energySubHp">Leave this field empty</label>
-                <input id="energySubHp" name="website" type="text" tabindex="-1" autocomplete="off">
-              </div>
-              <button type="submit" id="energySubBtn" class="w-full rounded-md bg-accel-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-accel-teal transition-colors">
-                Subscribe to Regional CBI Updates
-              </button>
-              <p id="energySubStatus" class="text-xs font-semibold text-accel-navy hidden" role="status" aria-live="polite"></p>
-            </form>
-            <div class="mt-3 pt-3 border-t border-accel-border text-[11px] text-accel-muted flex flex-wrap items-center justify-between gap-2">
-              <span>Also available on the main CBI site.</span>
-              <a href="/#subscribe" class="font-semibold text-accel-link hover:underline min-h-0">Main CBI Subscription &rarr;</a>
+            <div>
+              <dt class="font-semibold text-accel-navy">Industrial electricity price</dt>
+              <dd class="mt-1">The average price industrial customers pay for electricity in each state, in cents per kilowatt-hour. Source: U.S. Energy Information Administration, Electric Power Annual, Table 4 (2024). It is part of the published 2027.1 CBI under Business Tax &amp; Cost.</dd>
             </div>
-          </div>
+            <div>
+              <dt class="font-semibold text-accel-navy">Correlation</dt>
+              <dd class="mt-1">A measure of how closely two measures move together, from &minus;1 to +1. Across 387 metros, household energy burden and the 2027.1 CBI score have a correlation of &minus;0.53, a moderate link. Industrial electricity price and household burden have a correlation of &minus;0.05, essentially none.</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-accel-navy">Peers on the map</dt>
+              <dd class="mt-1">When you select a metro or Market, gold arcs connect it to its three most similar peers. Peers are chosen by similar population, airport connectivity, port and logistics activity, industry mix, and education, using the same peer definition as the rest of the CBI site. Rank is not used. The definition is described in the <a href="/#methodology" class="text-accel-link underline font-semibold">CBI methodology</a>.</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-accel-navy">Upcoming 2027.2 release</dt>
+              <dd class="mt-1">County-level household energy burden will be included in the upcoming 2027.2 Regional CBI, alongside other scheduled data updates. Published 2027.1 scores and rankings remain unchanged.</dd>
+            </div>
+          </dl>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="bg-white text-accel-muted border-t border-accel-border mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-      <div class="flex items-center gap-2.5">
-        <img src="/assets/accel-analysis-a.png" alt="" class="brand-mark" width="37" height="34">
-        <div>
-          <div class="font-serif text-base font-bold text-accel-navy">Accel Analysis</div>
-          <div class="text-accel-muted">Independent economic intelligence and regional benchmarking.</div>
-        </div>
+  <footer class="bg-white text-accel-muted border-t border-accel-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
+      <div class="md:col-span-2 space-y-2">
+        <div class="flex items-center gap-2.5"><img src="/assets/accel-analysis-a.png" alt="" class="brand-mark" width="39" height="36"><span class="font-serif text-lg font-bold text-accel-navy">Accel Analysis</span></div>
+        <p class="text-accel-muted max-w-md leading-relaxed">
+          Independent economic intelligence and regional benchmarking for civic leaders, site selectors, and institutional investors.
+        </p>
       </div>
-      <div class="flex flex-wrap items-center gap-5">
-        <a href="/" class="hover:text-accel-navy hover:underline">Published 2027.1 Regional CBI</a>
-        <a href="/#subscribe" class="hover:text-accel-navy hover:underline">Subscribe to CBI Updates</a>
+      <div>
+        <h3 class="text-xs font-semibold tracking-wider text-accel-navy mb-2.5">Report Sections</h3>
+        <ul class="space-y-1.5">
+          <li><a href="/" class="hover:text-accel-navy hover:underline">2027.1 Report Overview</a></li>
+          <li><a href="/#metros/hub" class="hover:text-accel-navy hover:underline">Explore Map &amp; Rankings</a></li>
+          <li><a href="/#metros/directory" class="hover:text-accel-navy hover:underline">387 Metro Profiles</a></li>
+          <li><a href="/#methodology" class="hover:text-accel-navy hover:underline">Methodology &amp; Audit</a></li>
+          <li><a href="/#documents" class="hover:text-accel-navy hover:underline">Documents</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold tracking-wider text-accel-navy mb-2.5">Contact</h3>
+        <p class="text-accel-muted"><a href="https://accelanalysis.com" target="_blank" rel="noopener noreferrer" class="text-accel-link underline">accelanalysis.com</a></p>
       </div>
     </div>
   </footer>
@@ -581,60 +535,169 @@
   <script src="assets/energy-data.js"></script>
   <script src="assets/energy-maps.js"></script>
   <script src="assets/energy-charts.js"></script>
-  <script>
-    (function () {
-      "use strict";
-      const ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
-      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-      const form = document.getElementById("energySubForm");
-      if (!form) return;
-      const nameEl = document.getElementById("energySubName");
-      const emailEl = document.getElementById("energySubEmail");
-      const orgEl = document.getElementById("energySubOrg");
-      const hpEl = document.getElementById("energySubHp");
-      const nameErr = document.getElementById("energySubNameErr");
-      const emailErr = document.getElementById("energySubEmailErr");
-      const btn = document.getElementById("energySubBtn");
-      const status = document.getElementById("energySubStatus");
-      let sending = false;
 
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (sending) return;
-        nameErr.classList.add("hidden"); emailErr.classList.add("hidden");
-        const name = nameEl.value.trim(), email = emailEl.value.trim(), org = orgEl.value.trim();
-        let bad = null;
-        if (!name) { nameErr.textContent = "Enter your name."; nameErr.classList.remove("hidden"); bad = nameEl; }
-        if (!email) { emailErr.textContent = "Enter your email address."; emailErr.classList.remove("hidden"); bad = bad || emailEl; }
-        else if (!EMAIL_RE.test(email)) { emailErr.textContent = "Enter a valid email address, like name@example.com."; emailErr.classList.remove("hidden"); bad = bad || emailEl; }
-        if (bad) { bad.focus(); return; }
-        if (hpEl.value) {
-          status.textContent = "Thank you. You are subscribed to Regional CBI updates.";
-          status.classList.remove("hidden");
-          form.reset();
-          return;
-        }
-        sending = true;
-        btn.disabled = true;
-        btn.textContent = "Submitting…";
-        const payload = {
-          name: name, email: email, organization: org,
-          item: "CBI Updates Subscription (2027.2) [Source: Energy Insights]",
-          page: location.href
-        };
-        if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe", { source: "energy_insights" });
-        fetch(ENDPOINT, {
-          method: "POST", mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload), keepalive: true
-        }).catch(() => {}).finally(() => {
-          sending = false; btn.disabled = false; btn.textContent = "Subscribed";
-          status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report.";
-          status.classList.remove("hidden");
-          form.reset();
-        });
-      });
-    })();
+  <style id="cbi-sub-modal-css">
+    .cbi-sub-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 7, 46, 0.45); overflow-y: auto; }
+    .cbi-sub-overlay[hidden] { display: none !important; }
+    .cbi-sub-dialog { position: relative; width: 100%; max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; background: #FFFFFF; color: #1B1B1B; border: 1px solid #D5DCEA; border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 7, 46, 0.22); padding: 28px 28px 24px; }
+    .cbi-sub-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: #5E5E5E; cursor: pointer; }
+    .cbi-sub-close:hover { background: #F2F6FF; color: #00072E; }
+    .cbi-sub-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: 0 0 8px; }
+    .cbi-sub-title { font-family: "Playfair Display", Georgia, serif; font-size: 24px; line-height: 1.2; font-weight: 700; color: #00072E; margin: 0 44px 8px 0; }
+    .cbi-sub-intro { font-size: 14px; line-height: 1.5; color: #5E5E5E; margin: 0 0 18px; }
+    .cbi-sub-field { margin-bottom: 14px; }
+    .cbi-sub-field label { display: block; font-size: 13px; font-weight: 600; color: #00072E; margin-bottom: 6px; }
+    .cbi-sub-field label .req { color: #0163FD; }
+    .cbi-sub-field label .opt { font-weight: 400; color: #5E5E5E; }
+    .cbi-sub-field input { display: block; width: 100%; min-height: 46px; padding: 10px 12px; font-size: 16px; font-family: inherit; color: #1B1B1B; background: #FFFFFF; border: 1px solid #B8C3D6; border-radius: 8px; }
+    .cbi-sub-field input:focus { outline: none; border-color: #0163FD; box-shadow: 0 0 0 3px rgba(1, 99, 253, 0.20); }
+    .cbi-sub-field input[aria-invalid="true"] { border-color: #B42318; }
+    .cbi-sub-error { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: #B42318; font-weight: 600; }
+    .cbi-sub-error[hidden] { display: none; }
+    .cbi-sub-submit { width: 100%; min-height: 46px; margin-top: 6px; padding: 10px 20px; border-radius: 8px; border: 1px solid #0163FD; background: #0163FD; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .cbi-sub-submit:hover { background: #2F5597; border-color: #2F5597; }
+    .cbi-sub-submit:disabled { opacity: 0.7; cursor: progress; }
+    .cbi-sub-status { margin: 12px 0 0; font-size: 14px; line-height: 1.5; font-weight: 600; color: #00072E; }
+    .cbi-sub-status[hidden] { display: none; }
+    .cbi-sub-dialog :focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
+    .site-menu-subscribe { color: #0163FD; }
+    @media (max-width: 639px) { .cbi-sub-overlay { padding: 12px; align-items: flex-end; } .cbi-sub-dialog { padding: 24px 20px 20px; } }
+    /* The hub hosts the national map between its heading and the explorer filters. */
+    #hubMapSlot:empty { display: none; }
+    #hubMapSlot #cbiMapSection { border: 1px solid #D5DCEA; background: #FFFFFF; }
+    #hubMapSlot #cbiMapSection .cbimap-outer { padding-top: 28px; padding-bottom: 28px; }
+  </style>
+  <div id="cbiSubModal" class="cbi-sub-overlay" hidden>
+    <div class="cbi-sub-dialog" role="dialog" aria-modal="true" aria-labelledby="cbiSubModalTitle" aria-describedby="cbiSubModalIntro">
+      <button type="button" class="cbi-sub-close" id="cbiSubModalClose" aria-label="Close subscription form">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="cbi-sub-eyebrow">Regional CBI Updates</p>
+      <h2 id="cbiSubModalTitle" class="cbi-sub-title">Subscribe for CBI 2027.2 &amp; Future Releases</h2>
+      <p id="cbiSubModalIntro" class="cbi-sub-intro">Receive a notification when the upcoming 2027.2 Regional Competitive Benchmark Index and new Accel Analysis research are published.</p>
+      <form id="cbiSubModalForm" novalidate>
+        <div class="cbi-sub-field">
+          <label for="cbiSubModalName">Name <span class="req">*</span></label>
+          <input id="cbiSubModalName" name="name" type="text" autocomplete="name" required aria-required="true" aria-describedby="cbiSubModalNameErr" maxlength="200">
+          <p id="cbiSubModalNameErr" class="cbi-sub-error" role="alert" hidden></p>
+        </div>
+        <div class="cbi-sub-field">
+          <label for="cbiSubModalEmail">Email <span class="req">*</span></label>
+          <input id="cbiSubModalEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="cbiSubModalEmailErr" maxlength="254">
+          <p id="cbiSubModalEmailErr" class="cbi-sub-error" role="alert" hidden></p>
+        </div>
+        <div class="cbi-sub-field">
+          <label for="cbiSubModalOrg">Organization <span class="opt">(optional)</span></label>
+          <input id="cbiSubModalOrg" name="organization" type="text" autocomplete="organization" maxlength="200">
+        </div>
+        <div class="pdf-gate-hp" aria-hidden="true"><label for="cbiSubModalHp">Leave this field empty</label><input id="cbiSubModalHp" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <button type="submit" id="cbiSubModalSubmit" class="cbi-sub-submit">Subscribe to CBI Updates</button>
+        <p id="cbiSubModalStatus" class="cbi-sub-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </div>
+  </div>
+  <script>
+  (function () {
+    "use strict";
+    const ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
+    const EMAIL_RE = /^[^s@]+@[^s@]+.[^s@]{2,}$/;
+    const overlay = document.getElementById("cbiSubModal");
+    if (!overlay) return;
+    const dialog = overlay.querySelector(".cbi-sub-dialog");
+    const closeBtn = document.getElementById("cbiSubModalClose");
+    const form = document.getElementById("cbiSubModalForm");
+    const nameEl = document.getElementById("cbiSubModalName"), emailEl = document.getElementById("cbiSubModalEmail"), orgEl = document.getElementById("cbiSubModalOrg"), hpEl = document.getElementById("cbiSubModalHp");
+    const nameErr = document.getElementById("cbiSubModalNameErr"), emailErr = document.getElementById("cbiSubModalEmailErr");
+    const btn = document.getElementById("cbiSubModalSubmit"), status = document.getElementById("cbiSubModalStatus");
+    let opener = null, sending = false, prevOverflow = "";
+    function focusables() {
+      return [...dialog.querySelectorAll('button:not([disabled]), input:not([tabindex="-1"]), [href], select, textarea')].filter(el => el.offsetParent !== null || el === document.activeElement);
+    }
+    function open(from) {
+      opener = from || document.activeElement;
+      if (typeof closeSiteMenu === "function") { try { closeSiteMenu(false); } catch (e) {} }
+      status.hidden = true; status.textContent = "";
+      overlay.hidden = false;
+      prevOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      setTimeout(() => nameEl.focus({ preventScroll: true }), 0);
+      if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe_open", { source: "header_popup" });
+    }
+    function close() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      document.documentElement.style.overflow = prevOverflow;
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+    [document.getElementById("headerRankingsCta"), document.getElementById("menuSubscribeCta")].forEach(b => { if (b) b.addEventListener("click", () => open(b)); });
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("mousedown", e => { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", e => {
+      if (overlay.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key === "Tab") {
+        const f = focusables(); if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (sending) return;
+      nameErr.hidden = true; emailErr.hidden = true;
+      nameEl.removeAttribute("aria-invalid"); emailEl.removeAttribute("aria-invalid");
+      const name = nameEl.value.trim(), email = emailEl.value.trim(), org = orgEl.value.trim();
+      let bad = null;
+      if (!name) { nameErr.textContent = "Enter your name."; nameErr.hidden = false; nameEl.setAttribute("aria-invalid", "true"); bad = nameEl; }
+      if (!email) { emailErr.textContent = "Enter your email address."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      else if (!EMAIL_RE.test(email)) { emailErr.textContent = "Enter a valid email address, like name@example.com."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      if (bad) { bad.focus(); return; }
+      const done = () => {
+        status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report.";
+        status.hidden = false; form.reset(); btn.textContent = "Subscribed"; closeBtn.focus({ preventScroll: true });
+      };
+      if (hpEl && hpEl.value) { done(); return; }
+      sending = true; btn.disabled = true; btn.textContent = "Submitting…";
+      if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe", { source: "header_popup" });
+      const payload = { name: name, email: email, organization: org, item: "CBI Updates Subscription (2027.2) [Header popup]", page: location.href };
+      fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), keepalive: true })
+        .catch(() => {})
+        .finally(() => { sending = false; btn.disabled = false; done(); });
+    });
+  })();
+  </script>
+  <script>
+  (function () {
+    // Shared site menu (same behavior as the main CBI header).
+    const nav = document.getElementById("mobileNav");
+    const btn = document.getElementById("mobileMenuBtn");
+    if (!nav || !btn) return;
+    function setOpen(open) {
+      nav.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      const oi = btn.querySelector(".menu-icon-open"), ci = btn.querySelector(".menu-icon-close");
+      if (oi) oi.classList.toggle("hidden", open);
+      if (ci) ci.classList.toggle("hidden", !open);
+    }
+    window.closeSiteMenu = function (returnFocus) {
+      if (nav.classList.contains("hidden")) return;
+      setOpen(false);
+      if (returnFocus) btn.focus();
+    };
+    btn.addEventListener("click", function () {
+      const open = nav.classList.contains("hidden");
+      setOpen(open);
+      if (open) { const first = nav.querySelector(".site-menu-item"); if (first) first.focus(); }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.closeSiteMenu(true); });
+    document.addEventListener("click", function (e) {
+      if (nav.classList.contains("hidden")) return;
+      if (!nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+    });
+  })();
   </script>
 </body>
 </html>

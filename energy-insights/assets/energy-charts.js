@@ -132,12 +132,12 @@
           labels: rows.map(r => r.label),
           datasets: [
             {
-              label: "Household Energy Burden (F13) vs. 2027.1 Score",
+              label: "Household energy burden vs. 2027.1 score",
               data: rows.map(r => mode === "metros" ? r.metroF13 : r.mktF13),
               backgroundColor: BLUE, borderRadius: 3
             },
             {
-              label: "Industrial Electricity Price (F04) vs. 2027.1 Score",
+              label: "Industrial electricity price vs. 2027.1 score",
               data: rows.map(r => mode === "metros" ? r.metroF04 : r.mktF04),
               backgroundColor: "#9DBBE6", borderRadius: 3
             }
@@ -157,7 +157,7 @@
           scales: {
             x: {
               min: -0.9, max: 0.5,
-              title: { display: true, text: "Pearson Correlation (r) with Published 2027.1 Score (negative = lower energy cost aligns with higher CBI)", color: NAVY, font: { weight: "600", size: 11 } },
+              title: { display: true, text: "Correlation with the published 2027.1 score (left of zero = lower energy cost goes with higher score)", color: NAVY, font: { weight: "600", size: 11 } },
               grid: { color: "#EEF2FA" }
             },
             y: { grid: { display: false }, ticks: { color: NAVY, font: { weight: "600", size: 11 } } }
@@ -178,7 +178,7 @@
         type: "scatter",
         data: {
           datasets: [{
-            label: mode === "metros" ? "387 U.S. Metros (r = −0.532)" : "Scored U.S. Markets (r = −0.439)",
+            label: mode === "metros" ? "387 U.S. Metros" : "716 Scored U.S. Markets",
             data: pts,
             backgroundColor: "rgba(1, 99, 253, 0.52)", borderColor: NAVY, borderWidth: 0.6, pointRadius: mode === "metros" ? 3.8 : 3.1, pointHoverRadius: 5.5
           }]

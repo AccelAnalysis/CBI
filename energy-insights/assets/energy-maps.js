@@ -552,8 +552,8 @@
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">' +
           '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">State Household Burden</div><div class="text-base font-bold text-accel-navy">' + METRICS.f13.fmt(r.f13) + '</div><div class="text-[11px] text-accel-muted">Avg $' + (r.avgEnergy ? r.avgEnergy.toLocaleString() : "—") + '/yr</div></div>' +
           '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">Industrial Power Rate</div><div class="text-base font-bold text-accel-navy">' + METRICS.f04.fmt(r.f04) + '</div><div class="text-[11px] text-accel-muted">EIA 2024 state avg</div></div>' +
-          '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">Within-State Spread</div><div class="text-base font-bold text-accel-navy">' + r.spread.toFixed(2) + ' pp</div><div class="text-[11px] text-accel-muted">' + r.marketCount + ' Markets</div></div>' +
-          '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">Anchor Market Weight</div><div class="text-base font-bold text-accel-navy">' + (r.anchorShare != null ? r.anchorShare + '%' : '—') + '</div><div class="text-[11px] text-accel-muted truncate">' + esc(r.anchorName || "") + '</div></div>' +
+          '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">Gap between lowest and highest Market</div><div class="text-base font-bold text-accel-navy">' + r.spread.toFixed(2) + ' pp</div><div class="text-[11px] text-accel-muted">' + r.marketCount + ' Markets</div></div>' +
+          '<div class="p-2.5 rounded bg-accel-ice border border-accel-border"><div class="text-[11px] text-accel-muted">Largest Market&#39;s share of residents</div><div class="text-base font-bold text-accel-navy">' + (r.anchorShare != null ? r.anchorShare + '%' : '—') + '</div><div class="text-[11px] text-accel-muted truncate">' + esc(r.anchorName || "") + '</div></div>' +
           '</div>' +
           '<div class="mt-3"><button type="button" id="drillIntoStateBtn" class="px-3.5 py-2 rounded-md bg-accel-blue text-white text-xs font-semibold hover:bg-accel-teal transition-colors">Transition into ' + esc(r.name) + ' Markets &rarr;</button></div>';
       } else if (S.level === "markets") {
@@ -604,13 +604,13 @@
       box.hidden = false;
       box.innerHTML =
         '<div class="flex flex-wrap items-start justify-between gap-3 mb-4">' +
-        '<div><p class="text-[11px] font-semibold uppercase tracking-wider text-accel-blue">State-to-Market Weight Breakdown</p>' +
+        '<div><p class="text-[11px] font-semibold uppercase tracking-wider text-accel-blue">Markets in this state</p>' +
         '<h3 class="font-serif text-xl font-bold text-accel-navy">' + esc(st.name) + ' (' + mkts.length + ' Markets)</h3>' +
         '<p class="text-xs text-accel-muted mt-0.5">State weighted burden: <strong class="text-accel-navy">' + METRICS.f13.fmt(st.f13) + '</strong> &middot; Industrial rate: <strong class="text-accel-navy">' + METRICS.f04.fmt(st.f04) + '</strong> &middot; Fuel mix: ' + st.elecShare + '% elec / ' + st.gasShare + '% gas / ' + st.fuelShare + '% other fuels &middot; Within-state spread: <strong class="text-accel-navy">' + st.spread.toFixed(2) + ' pp</strong></p></div>' +
         '<button type="button" id="resetStateZoomBtn" class="px-3 py-2 rounded-md border border-accel-border text-xs font-semibold text-accel-navy hover:bg-accel-ice">Back to All U.S. States</button>' +
         '</div>' +
         '<div class="overflow-x-auto"><table class="w-full text-xs text-left border-collapse">' +
-        '<thead><tr class="border-b border-accel-border text-accel-muted"><th class="py-2 pr-3 font-semibold">Market</th><th class="py-2 px-2 font-semibold">Type</th><th class="py-2 px-2 font-semibold text-right">State Pop. Weight</th><th class="py-2 px-2 font-semibold text-right">Energy Burden</th><th class="py-2 px-2 font-semibold hidden sm:table-cell">Relative Burden</th><th class="py-2 pl-2 font-semibold text-right">2027.1 CBI</th></tr></thead>' +
+        '<thead><tr class="border-b border-accel-border text-accel-muted"><th class="py-2 pr-3 font-semibold">Market</th><th class="py-2 px-2 font-semibold">Type</th><th class="py-2 px-2 font-semibold text-right">Share of state residents</th><th class="py-2 px-2 font-semibold text-right">Energy Burden</th><th class="py-2 px-2 font-semibold hidden sm:table-cell">Relative Burden</th><th class="py-2 pl-2 font-semibold text-right">2027.1 CBI</th></tr></thead>' +
         '<tbody>' +
         mkts.slice(0, 18).map(m => {
           const pctW = Math.min(100, (m.f13 / maxBurden) * 100).toFixed(1);
@@ -800,7 +800,7 @@
         .filter(s => s.marketCount > 1 && s.abbr !== "PR")
         .sort((a, b) => a.name.localeCompare(b.name));
       stSel.innerHTML = '<option value="">All U.S. States (National)</option>' +
-        opts.map(s => '<option value="' + s.fips + '">' + esc(s.name) + ' (' + s.marketCount + ' Markets, ' + s.spread.toFixed(1) + ' pp spread)</option>').join("");
+        opts.map(s => '<option value="' + s.fips + '">' + esc(s.name) + ' (' + s.marketCount + ' Markets, ' + s.spread.toFixed(1) + ' point gap)</option>').join("");
       stSel.addEventListener("change", () => {
         if (!stSel.value) { S.focusState = null; zoomToState(null); render(true); }
         else drillState(stSel.value);
