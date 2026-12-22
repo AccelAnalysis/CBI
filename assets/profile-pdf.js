@@ -129,13 +129,14 @@
       lines.forEach(ln => { need(lh); doc.text(ln, M, y + size); y += lh; });
     };
 
-    // title block
-    setFont("bold", 8.5, SUBTLE);
-    doc.text((d.kind + (d.edition ? "  |  " + d.edition : "")).toUpperCase(), M, y + 8, { charSpace: 0.6 });
-    y += 18;
-    if (d.meta) { setFont("bold", 9.5, SUBTLE); doc.text(d.meta, M, y + 9); y += 16; }
+    // title block: the area name first, then the small profile label and rank line below it
     doc.setFont("times", "bold"); doc.setFontSize(26); doc.setTextColor.apply(doc, NAVY);
     doc.splitTextToSize(d.name, CW).forEach(ln => { doc.text(ln, M, y + 24); y += 30; });
+    y += 4;
+    setFont("bold", 8.5, SUBTLE);
+    doc.text((d.kind + (d.edition ? "  |  " + d.edition : "")).toUpperCase(), M, y + 8, { charSpace: 0.6 });
+    y += 16;
+    if (d.meta) { setFont("bold", 9.5, SUBTLE); doc.text(d.meta, M, y + 9); y += 16; }
     y += 2;
     if (d.headline) { paragraph(d.headline, 9.5, MUTED); }
     y += 8;

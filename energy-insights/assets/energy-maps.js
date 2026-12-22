@@ -104,7 +104,7 @@
       metric: "f13",        // "f13" | "f04" | "cbi"
       mode: "3d",           // "2d" | "3d"; opens in 3D
       region: "All",
-      band: "top10",        // "all" | "top10" | "low10" | "high10"; opens showing the Top 10
+      band: "all",          // "all" | "top10" | "low10" | "high10"; opens showing All Values, at the States level, in 3D
       focusState: null,     // state FIPS when drilled into a state
       selected: null,       // selected id (fips, market id, or metro cbsa)
       hover: null,
@@ -619,8 +619,8 @@
       box.hidden = false;
       box.innerHTML =
         '<div class="flex flex-wrap items-start justify-between gap-3 mb-4">' +
-        '<div><p class="text-[11px] font-semibold uppercase tracking-wider text-accel-blue">Markets in this state</p>' +
-        '<h3 class="font-serif text-xl font-bold text-accel-navy">' + esc(st.name) + ' (' + mkts.length + ' Markets)</h3>' +
+        '<div><h3 class="font-serif text-xl font-bold text-accel-navy">' + esc(st.name) + ' (' + mkts.length + ' Markets)</h3>' +
+        '<p class="text-[11px] font-semibold uppercase tracking-wider text-accel-blue mt-1">Markets in this state</p>' +
         '<p class="text-xs text-accel-muted mt-0.5">State weighted burden: <strong class="text-accel-navy">' + METRICS.f13.fmt(st.f13) + '</strong> &middot; Industrial rate: <strong class="text-accel-navy">' + METRICS.f04.fmt(st.f04) + '</strong> &middot; Fuel mix: ' + st.elecShare + '% elec / ' + st.gasShare + '% gas / ' + st.fuelShare + '% other fuels &middot; Within-state spread: <strong class="text-accel-navy">' + st.spread.toFixed(2) + ' pp</strong></p></div>' +
         '<button type="button" id="resetStateZoomBtn" class="px-3 py-2 rounded-md border border-accel-border text-xs font-semibold text-accel-navy hover:bg-accel-ice">Back to All U.S. States</button>' +
         '</div>' +

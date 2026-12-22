@@ -83,8 +83,8 @@
     return `
     <section class="band band-white" id="cbiMapSection" aria-labelledby="cbiMapTitle">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14 cbimap-outer">
-        <p class="cbimap-eyebrow">Map</p>
         <h2 class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy" id="cbiMapTitle">The Geography of Competitiveness</h2>
+        <p class="cbimap-eyebrow">Map</p>
         <p class="text-sm sm:text-base text-accel-muted mt-2 max-w-3xl" id="cbiMapIntro"></p>
         <div class="cbimap-options-bar">
           <button type="button" class="cbimap-options-btn" id="cbiMapOptionsBtn" aria-expanded="false" aria-controls="cbiMapControls"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5.5" cy="4" r="1.6" fill="#fff"/><circle cx="10.5" cy="8" r="1.6" fill="#fff"/><circle cx="6.5" cy="12" r="1.6" fill="#fff"/></svg>Options<span class="cbimap-options-sum" id="cbiMapOptionsSum"></span></button>
@@ -137,7 +137,7 @@
   }
 
   const CSS = `
-  #cbiMapSection .cbimap-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; margin: 0 0 6px; }
+  #cbiMapSection .cbimap-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #2F5597; margin: 6px 0 0; }
   .cbimap-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin: 18px 0 14px; }
   .cbimap-ctl { display: flex; flex-direction: column; gap: 5px; }
   .cbimap-ctl-label { font-size: 0.75rem; font-weight: 600; color: #5E5E5E; }
@@ -318,6 +318,11 @@
   .cbimap-pg-bar .fl { display: block; height: 100%; border-radius: 3px; }
   .cbimap-pg-bar .vl { font-size: 0.75rem; font-weight: 600; color: #1B1B1B; text-align: right; font-variant-numeric: tabular-nums; }
   .cbimap-pg-bar.is-self .vl { font-weight: 700; color: #00072E; }
+  .cbimap-why { min-width: 0; }
+  .cbimap-why-text { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: #1B1B1B; }
+  .cbimap-why-src { margin: 10px 0 0; font-size: 0.75rem; line-height: 1.45; color: #5E5E5E; }
+  .cbimap-why-link { background: none; border: 0; padding: 0; font: inherit; color: #2F5597; text-decoration: underline; cursor: pointer; }
+  .cbimap-why-link:focus-visible { outline: 2px solid #0163FD; outline-offset: 2px; }
   .cbimap-tile-gaps { margin: 16px 0 0; padding: 10px 12px; background: #F7F9FC; border-radius: 8px; font-size: 0.875rem; line-height: 1.5; color: #1B1B1B; }
   .cbimap-tile-gaps strong { color: #00072E; }
   @media (max-width: 640px) {
@@ -1041,6 +1046,10 @@
     const desk = bandNoteHtml() + tileHtml(r, n);
     card.innerHTML = desk;
     card.querySelectorAll("a[data-open]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); openProfile(r.id); }));
+    card.querySelectorAll("button[data-why-method]").forEach(b => b.addEventListener("click", () => {
+      if (typeof navigateTo === "function") navigateTo("methodology"); else location.hash = "#methodology";
+      const note = document.getElementById("peerMethodNote"); if (note) setTimeout(() => note.scrollIntoView({ block: "start" }), 60);
+    }));
     const fold = card.querySelector("details.cbimap-peers-fold");
     if (fold) fold.addEventListener("toggle", () => { S.peersOpen = fold.open; });
     bindSelectButtons(card);
@@ -1048,12 +1057,170 @@
 
   // Selected-area tile: key facts in a compact header, then the peer comparison drawn as charts.
   // Peers come from peersOf(), whichever peer rule is in place.
-  const PEER_COLORS = ["#8FA3C4", "#C3CEDF", "#5E7599"];
   const isNumV = v => v !== null && v !== undefined && Number.isFinite(v);
   const barPct = v => isNumV(v) ? Math.max(0, Math.min(100, v)).toFixed(1) : "0";
   const shortSub = s => String(s).replace(/^\d[A-Z]\.\s*/, "").replace("Infrastr.", "Infrastructure").replace("Productiv.", "Productivity").replace("Entrepr.", "Entrepreneurship").replace("Innov.", "Innovation");
   const deltaTxt = d => Math.abs(d) < 0.05 ? "tie" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1);
-  const srOnly = "position:absolute;left:-10000px";
+  // ---------- why these are peers ----------
+  // Explains a pairing from the public characteristics used to choose peers (assets/peer-traits.js, Methodology section 7).
+  // Each characteristic is compared with how similar random pairs of similarly sized areas are, so the text names the
+  // characteristics this particular group shares most closely.
+  const TRAIT_REF = {
+    metro: { pop: 0.087, air: 0.388, ports: 0.871, industry: 1.49, edu: 1.316, stem: 0.776 },
+    market: { pop: 0.037, air: 0.177, ports: 0.605, industry: 1.049, edu: 0.871, stem: 0.596 }
+  };
+  const SECTOR_PLAIN = { "Agriculture & forestry": "agriculture and forestry", "Mining & oil/gas": "mining and oil and gas", "Utilities": "utilities", "Construction": "construction", "Manufacturing": "manufacturing", "Wholesale trade": "wholesale trade", "Retail trade": "retail trade", "Transportation & warehousing": "transportation and warehousing", "Information": "information", "Finance & insurance": "finance and insurance", "Real estate": "real estate", "Professional & business services": "professional and business services", "Educational services (private)": "private education", "Health care & social assistance": "health care", "Arts & recreation": "arts and recreation", "Accommodation & food": "hotels and restaurants", "Other services": "other services", "Government": "government" };
+  let traitStats = null;
+  function traitTable() { return (window.CBI_PEER_TRAITS || {})[isMarket() ? "market" : "metro"] || {}; }
+  function traitsOf(id) {
+    const t = traitTable()[String(id)];
+    if (!t) return null;
+    const [pop, tons, ports, air, logi, top, heN, he4N, heNames, bach, stem] = t;
+    return { pop, tons, ports: ports || [], air, logi, top: top || [], heN, he4N, heNames: heNames || [], bach, stem };
+  }
+  function statsFor() {
+    const key = viewKey();
+    if (traitStats && traitStats.key === key) return traitStats;
+    const tbl = traitTable();
+    const ids = Object.keys(tbl).filter(id => tbl[id][0] > 0);
+    const z = arr => { const v = arr.filter(Number.isFinite); const m = v.reduce((a, b) => a + b, 0) / (v.length || 1); const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length || 1)) || 1; return arr.map(x => ((Number.isFinite(x) ? x : m) - m) / sd); };
+    const num = x => (x === null || x === undefined) ? NaN : Number(x);
+    const cols = {
+      pop: z(ids.map(id => Math.log(tbl[id][0]))),
+      air: z(ids.map(id => Math.log1p(num(tbl[id][3])))),
+      logi: z(ids.map(id => Math.log1p(Math.max(num(tbl[id][4]), 0)))),
+      port: z(ids.map(id => Math.log1p(tbl[id][1] / 1e6))),
+      portflag: z(ids.map(id => tbl[id][1] > 0 ? 1 : 0)),
+      bach: z(ids.map(id => num(tbl[id][9]))),
+      stem: z(ids.map(id => num(tbl[id][10]))),
+      he: z(ids.map(id => Math.log1p(tbl[id][6] / tbl[id][0] * 1e5))),
+      he4: z(ids.map(id => Math.log1p(tbl[id][7] / tbl[id][0] * 1e5)))
+    };
+    const ix = {}; ids.forEach((id, n) => { ix[id] = n; });
+    traitStats = { key, ids, ix, cols };
+    return traitStats;
+  }
+  function joinList(a) { return a.length <= 1 ? (a[0] || "") : a.length === 2 ? a[0] + " and " + a[1] : a.slice(0, -1).join(", ") + ", and " + a[a.length - 1]; }
+  function fmtPop(p) {
+    if (p >= 995000) { const m = p / 1e6; return (m >= 10 ? m.toFixed(0) : m.toFixed(1)).replace(/\.0$/, "") + " million"; }
+    return (Math.round(p / 1000) * 1000).toLocaleString("en-US");
+  }
+  const pctTxt = x => (x * 100).toFixed(x < 0.1 ? 1 : 0) + "%";
+  function portName(n) {
+    const t = String(n).trim();
+    let m = t.match(/^(.*?), (?:[A-Z]{2}), Port of$/); if (m) return "the Port of " + m[1];
+    m = t.match(/^Port of (.*?), [A-Z]{2}(?:, [A-Z]{2})*$/); if (m) return "the Port of " + m[1];
+    m = t.match(/^(.*?), [A-Z]{2}/); if (m) { const nm = m[1].split(",")[0].trim(); return /port/i.test(nm) ? "the " + nm : "the port of " + nm; }
+    return /port/i.test(t) ? "the " + t : "the port of " + t;
+  }
+  const NUMW = ["none", "one", "two", "three"];
+  function peerWhyHtml(r, peers) {
+    const me = traitsOf(r.id);
+    const pt = peers.map(p => ({ m: p.m, t: traitsOf(p.m.id) }));
+    if (!me || !pt.length || pt.some(p => !p.t) || !me.pop) return "";
+    const st = statsFor();
+    const ref = TRAIT_REF[isMarket() ? "market" : "metro"];
+    const N = pt.length;
+    const sq = (k, a, b) => { const ia = st.ix[String(a)], ib = st.ix[String(b)]; if (ia === undefined || ib === undefined) return null; const v = (st.cols[k][ia] - st.cols[k][ib]) ** 2; return Number.isFinite(v) ? v : null; };
+    const avg = k => { const v = pt.map(p => sq(k, r.id, p.m.id)).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1; };
+    const rel = {
+      pop: avg("pop") / ref.pop,
+      air: avg("air") / ref.air,
+      ports: (0.5 * avg("logi") + 0.75 * avg("port") + 0.5 * avg("portflag")) / 1.75 / ref.ports,
+      edu: (0.75 * avg("bach") + 0.5 * avg("he") + 0.5 * avg("he4")) / 1.75 / ref.edu,
+      stem: avg("stem") / ref.stem
+    };
+    const group = [me].concat(pt.map(p => p.t));
+    const G = group.length;
+    const names = pt.map(p => shortName(p.m.name));
+    const meName = shortName(r.name);
+    const cands = [];
+    // Population
+    const pops = group.map(t => t.pop), plo = Math.min(...pops), phi = Math.max(...pops);
+    const popTxt = phi / plo <= 1.35 ? `all have similar populations, between ${fmtPop(plo)} and ${fmtPop(phi)} people`
+      : phi / plo <= 2.2 ? `their populations are in a similar range, from ${fmtPop(plo)} to ${fmtPop(phi)} people`
+      : `their populations range from ${fmtPop(plo)} to ${fmtPop(phi)} people`;
+    // Ports
+    {
+      const wp = pt.filter(p => p.t.tons > 0).length;
+      let txt = null, shared = false;
+      if (me.tons > 0 && wp === N) {
+        const list = pt.map(p => p.t.ports.length ? portName(p.t.ports[0]) : null).filter(Boolean);
+        const portList = (me.ports.length ? [portName(me.ports[0])] : []).concat(list);
+        txt = `each includes a major cargo port in its port and logistics activity${portList.length > 1 ? ", such as " + joinList([...new Set(portList)].slice(0, 3)) : ""}`;
+        shared = true;
+      } else if (me.tons === 0 && wp === 0) { txt = "none has a major cargo port"; shared = true; }
+      else if (me.tons > 0 && wp > 0) txt = `${meName} and ${NUMW[wp]} of its peers ${wp === 1 ? "has" : "have"} a major port`;
+      else if (me.tons === 0 && wp < N) txt = `${meName} and ${NUMW[N - wp]} of its peers have no major cargo port`;
+      if (txt) cands.push({ g: "ports", score: rel.ports + (shared ? 0 : 0.5), txt });
+    }
+    // Airports
+    if (me.air !== null && pt.every(p => p.t.air !== null)) {
+      const a = group.map(t => t.air), lo = Math.min(...a), hi = Math.max(...a);
+      let txt;
+      if (hi === 0) txt = "none has nonstop commercial air service";
+      else if (lo === hi) txt = `each has nonstop flights to ${lo} ${lo === 1 ? "destination" : "destinations"}`;
+      else if (lo === 0) txt = null;
+      else txt = `each has nonstop flights to between ${lo} and ${hi} destinations`;
+      if (txt) cands.push({ g: "air", score: rel.air, txt });
+    }
+    // Industries
+    {
+      const cnt = {};
+      group.forEach(t => t.top.forEach(s => { cnt[s] = (cnt[s] || 0) + 1; }));
+      const plain = s => SECTOR_PLAIN[s] || s;
+      const byMe = (a, b) => (cnt[b] - cnt[a]) || ((me.top.indexOf(a) + 1 || 9) - (me.top.indexOf(b) + 1 || 9));
+      const allC = Object.keys(cnt).filter(s => cnt[s] === G).sort(byMe);
+      const mostC = Object.keys(cnt).filter(s => cnt[s] === G - 1).sort(byMe);
+      let txt = null, ov = 0;
+      if (allC.length >= 2) { txt = `${joinList(allC.slice(0, 3).map(plain))} are among the three largest industries in every one of them`; ov = 3; }
+      else if (allC.length === 1) {
+        txt = `${plain(allC[0])} is among the three largest industries in all of them` + (mostC.length ? `, and ${plain(mostC[0])} in ${G - 1} of the ${G}` : "");
+        ov = 2;
+      } else if (mostC.length) {
+        txt = `${joinList(mostC.slice(0, 2).map(plain))} ${mostC.length > 1 ? "are" : "is"} among the three largest industries in ${G - 1} of the ${G}`;
+        ov = 1;
+      }
+      const meanOv = pt.map(p => p.t.top.filter(s => me.top.includes(s)).length).reduce((a, b) => a + b, 0) / N;
+      if (txt) cands.push({ g: "industry", score: (1 - meanOv / 3) / 0.5 + (ov ? 0 : 1), txt });
+    }
+    // Higher education
+    {
+      const he = group.map(t => t.he4N);
+      const b = group.map(t => t.bach);
+      const bits = [];
+      if (he.every(x => x >= 1)) {
+        const lo = Math.min(...he), hi = Math.max(...he);
+        bits.push(lo === hi ? `each has ${lo} four-year ${lo === 1 ? "college or university" : "colleges and universities"}` : `each has between ${lo} and ${hi} four-year colleges and universities`);
+      } else if (he.every(x => x === 0)) bits.push("none has a four-year college or university");
+      if (b.every(x => x !== null && x !== undefined)) {
+        const lo = Math.min(...b), hi = Math.max(...b);
+        bits.push(hi - lo <= 0.06 ? `about ${pctTxt((lo + hi) / 2)} of adults hold a bachelor's degree or higher in each` : `${pctTxt(lo)} to ${pctTxt(hi)} of adults hold a bachelor's degree or higher`);
+      }
+      if (bits.length) cands.push({ g: "edu", score: rel.edu, txt: bits.join(", and ") });
+    }
+    // STEM workforce
+    {
+      const s = group.map(t => t.stem);
+      if (s.every(x => x !== null && x !== undefined)) {
+        const lo = Math.min(...s), hi = Math.max(...s);
+        if (hi - lo <= 0.03) cands.push({ g: "stem", score: rel.stem, txt: `STEM jobs make up a similar share of employment in each, ${pctTxt(lo)} to ${pctTxt(hi)}` });
+      }
+    }
+    cands.sort((a, b) => a.score - b.score);
+    const chosen = cands.filter(c => c.score <= 0.8).slice(0, 3);
+    // Having a major port is a defining shared trait, so name it whenever the whole group has one.
+    const portAll = cands.find(c => c.g === "ports" && /^each includes a major cargo port/.test(c.txt));
+    if (portAll && !chosen.includes(portAll)) { if (chosen.length >= 3) chosen.pop(); chosen.push(portAll); }
+    cands.forEach(c => { if (chosen.length < 2 && !chosen.includes(c)) chosen.push(c); });
+    const order = ["ports", "air", "industry", "edu", "stem"];
+    chosen.sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g));
+    const peerWord = N === 1 ? "peer" : "peers";
+    const lead = `<strong>Why these are peers.</strong> ${esc(meName)} is matched with ${esc(joinList(names))} because they are alike in population and other characteristics, not because they rank near each other: ${esc(popTxt)}.`;
+    const body = chosen.length ? ` They are also alike in these ways: ${chosen.map(c => esc(c.txt)).join("; ")}.` : "";
+    return `<div class="cbimap-why"><p class="cbimap-chart-title">Why these are peers</p><p class="cbimap-why-text">${lead.replace("<strong>Why these are peers.</strong> ", "")}${body}</p><p class="cbimap-why-src">Based on the population, airport, port, industry, and higher education data used to choose peers. <button type="button" class="cbimap-why-link" data-why-method>See Methodology, section 7</button>.</p></div>`;
+  }
+
   function tileHtml(r, n) {
     const peers = peersOf(r.id);
     const regN = [...S.rows.values()].filter(x => x.cbi !== null && x.region === r.region).length;
@@ -1072,11 +1239,7 @@
     const comp = [{ m: r, self: true }].concat(peers.map(p => ({ m: p.m, self: false }))).sort((a, b) => b.m.cbi - a.m.cbi || a.m.name.localeCompare(b.m.name));
     const compHtml = `<div><p class="cbimap-chart-title">Composite CBI</p><ul class="cbimap-cb" aria-label="Composite CBI of ${esc(r.name)} and its peers">` + comp.map(x =>
       `<li class="${x.self ? "is-self" : ""}"><span class="nm">${x.self ? esc(x.m.name) : `<button type="button" data-peer="${esc(x.m.id)}">${esc(x.m.name)}</button>`}</span><span class="tr" aria-hidden="true"><span class="fl" style="width:${barPct(x.m.cbi)}%"></span></span><span class="vl">${fmt(x.m.cbi)}</span><span class="dl">${x.self ? "" : deltaTxt(x.m.cbi - r.cbi)}</span></li>`).join("") + `</ul></div>`;
-    const series = [{ m: r, self: true, color: "#0163FD", label: esc(r.name) }].concat(peers.map((p, i) => ({ m: p.m, self: false, color: PEER_COLORS[i % PEER_COLORS.length], label: esc(p.m.name) })));
-    const legend = `<ul class="cbimap-pg-legend">` + series.map(x => `<li><span class="sw" style="background:${x.color}" aria-hidden="true"></span>${x.label}${x.self ? " (selected)" : ""}</li>`).join("") + `</ul>`;
-    const pillars = PILLARS.map(([k, label]) => `<div class="cbimap-pg-row"><span class="cbimap-pg-name">${label}</span><div class="cbimap-pg-bars">` + series.map(x =>
-      `<div class="cbimap-pg-bar${x.self ? " is-self" : ""}"><span class="tr" aria-hidden="true"><span class="fl" style="width:${barPct(x.m[k])}%;background:${x.color}"></span></span><span class="vl"><span style="${srOnly}">${x.label}: </span>${fmt(x.m[k])}</span></div>`).join("") + `</div></div>`).join("");
-    const pillarHtml = `<div><p class="cbimap-chart-title">Pillar scores</p>${legend}<div class="cbimap-pg">${pillars}</div></div>`;
+    const whyHtml = peerWhyHtml(r, peers);
     let gaps = "";
     const sc = r.row && r.row.subcats;
     if (sc) {
@@ -1095,7 +1258,7 @@
       else if (diffs.length) gaps = `<p class="cbimap-tile-gaps">${esc(r.name)} is within 0.1 points of the peer average in every sub-category.</p>`;
     }
     return `<div class="cbimap-tile">${head}<div class="cbimap-tile-peers"><div class="cbimap-tile-peers-head"><h4>Peer comparison</h4><p class="cbimap-tile-take"><strong>${take}.</strong></p></div>
-      <div class="cbimap-tile-grid">${compHtml}${pillarHtml}</div>${gaps}</div></div>`;
+      <div class="cbimap-tile-grid">${compHtml}${whyHtml}</div>${gaps}</div></div>`;
   }
   function peersHtml(r) {
     const peers = peersOf(r.id);

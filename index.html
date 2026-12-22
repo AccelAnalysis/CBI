@@ -1122,8 +1122,8 @@
           #whyCbi .ctx-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
         </style>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
-          <p class="ctx-eyebrow">Understanding the Index</p>
-          <h2 id="whyCbiTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-2">Why Regional Competitiveness Matters</h2>
+          <h2 id="whyCbiTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy">Why Regional Competitiveness Matters</h2>
+          <p class="ctx-eyebrow mt-2">Understanding the Index</p>
           <div class="mt-4 space-y-4">
             <p class="ctx-lede">Every regional economy competes: for employers deciding where to invest and expand, for the workers and graduates who choose where to build their careers, and for the capital that funds new firms. The conditions a region offers, and the results it delivers, shape those decisions. Competitiveness is not about size. A smaller metro can offer a stronger environment for growth than a much larger one.</p>
             <p class="text-base text-accel-muted max-w-3xl">The Regional Competitive Benchmark Index (CBI) measures that competitiveness in a size-neutral way. It scores 387 U.S. metropolitan areas, and separately the 720 Accel Marketplace markets, on 36 indicators expressed as rates, shares, or per-capita figures, so places of very different sizes can be compared fairly. The Markets give full coverage of U.S. territory: every U.S. county and county equivalent belongs to exactly one Market, including places outside the 387 metros, while the metros cover only metropolitan areas. Each area receives a national rank and a rank within its U.S. Census Region, because the regions an area competes with most directly are often its neighbors.</p>
@@ -1244,8 +1244,8 @@
           #pillarRelate .ctx-panel-r strong { color: #00072E; font-variant-numeric: tabular-nums; }
         </style>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
-          <p class="ctx-eyebrow">How the Pillars Relate &middot; <span id="pillarVizKind">387 metros</span></p>
-          <h2 id="pillarRelateTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy mt-2">Agents and Outcomes Move Together; Foundations Stand Apart</h2>
+          <h2 id="pillarRelateTitle" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy">Agents and Outcomes Move Together; Foundations Stand Apart</h2>
+          <p class="ctx-eyebrow mt-2">How the Pillars Relate &middot; <span id="pillarVizKind">387 metros</span></p>
           <p class="text-base text-accel-ink mt-3 max-w-3xl" id="pillarVizLead"></p>
           <div class="ctx-panels" id="pillarViz"></div>
           <p class="text-sm text-accel-muted mt-4 max-w-4xl" id="pillarVizNote"></p>
@@ -1589,8 +1589,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="rounded-xl border border-accel-border bg-accel-ice/60 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div class="lg:col-span-5 space-y-2">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accel-blue">Regional CBI Updates</p>
           <h2 id="cbiSubHeading" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy leading-tight">Subscribe for CBI 2027.2 &amp; Future Releases</h2>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accel-blue">Regional CBI Updates</p>
           <p class="text-sm text-accel-muted leading-relaxed">Receive a notification when the upcoming 2027.2 Regional Competitive Benchmark Index and new Accel Analysis research are published.</p>
         </div>
         <form id="cbiSubForm" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3" novalidate>
@@ -3589,6 +3589,7 @@
   })();
   </script>
   <script src="assets/peers.js"></script>
+  <script src="assets/peer-traits.js"></script>
   <script src="assets/profile-insights.js"></script>
   <script src="assets/maps/cbi-maps.js" defer></script>
   <script src="assets/report-context.js"></script>
@@ -3677,7 +3678,7 @@
     .cbi-sub-dialog { position: relative; width: 100%; max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; background: #FFFFFF; color: #1B1B1B; border: 1px solid #D5DCEA; border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 7, 46, 0.22); padding: 28px 28px 24px; }
     .cbi-sub-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: #5E5E5E; cursor: pointer; }
     .cbi-sub-close:hover { background: #F2F6FF; color: #00072E; }
-    .cbi-sub-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: 0 0 8px; }
+    .cbi-sub-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #2F5597; margin: -2px 0 12px; }
     .cbi-sub-title { font-family: "Playfair Display", Georgia, serif; font-size: 24px; line-height: 1.2; font-weight: 700; color: #00072E; margin: 0 44px 8px 0; }
     .cbi-sub-intro { font-size: 14px; line-height: 1.5; color: #5E5E5E; margin: 0 0 18px; }
     .cbi-sub-field { margin-bottom: 14px; }
@@ -3707,8 +3708,8 @@
       <button type="button" class="cbi-sub-close" id="cbiSubModalClose" aria-label="Close subscription form">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-      <p class="cbi-sub-eyebrow">Regional CBI Updates</p>
       <h2 id="cbiSubModalTitle" class="cbi-sub-title">Subscribe for CBI 2027.2 &amp; Future Releases</h2>
+      <p class="cbi-sub-eyebrow">Regional CBI Updates</p>
       <p id="cbiSubModalIntro" class="cbi-sub-intro">Receive a notification when the upcoming 2027.2 Regional Competitive Benchmark Index and new Accel Analysis research are published.</p>
       <form id="cbiSubModalForm" novalidate>
         <div class="cbi-sub-field">
