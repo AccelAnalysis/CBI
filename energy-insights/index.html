@@ -84,6 +84,93 @@
     details[open] > summary::after { content: "\2212"; }
     section[id] { scroll-margin-top: 80px; }
   </style>
+  <style id="mp-ad-css">
+    .mp-ad { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px; padding: 26px 32px; background: #FFFFFF; border: 1px solid #C9D5EE; border-left: 6px solid var(--aa-blue); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,7,46,0.08); text-decoration: none; color: var(--aa-ink); cursor: pointer; transition: box-shadow 150ms ease, transform 150ms ease, border-color 150ms ease; }
+    .mp-ad:hover { box-shadow: 0 10px 28px rgba(0,7,46,0.14); border-color: var(--aa-blue); transform: translateY(-1px); }
+    .mp-ad-label { position: absolute; top: 8px; right: 14px; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--aa-gray); }
+    .mp-ad-brand { display: flex; align-items: center; gap: 14px; padding-right: 28px; border-right: 1px solid var(--aa-line); }
+    .mp-ad-mark { width: 64px; height: auto; display: block; }
+    .mp-ad-name { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.5rem; color: var(--aa-midnight); white-space: nowrap; }
+    .mp-ad-copy { display: flex; flex-direction: column; gap: 4px; }
+    .mp-ad-headline { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.375rem; color: var(--aa-midnight); line-height: 1.25; }
+    .mp-ad-text { font-size: 1rem; color: var(--aa-gray); line-height: 1.5; }
+    .mp-ad-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 8px; background: var(--aa-blue); color: #FFFFFF; font-weight: 700; font-size: 1rem; white-space: nowrap; }
+    .mp-ad:hover .mp-ad-cta { background: var(--aa-web); }
+    @media (max-width: 900px) {
+      .mp-ad { grid-template-columns: 1fr; gap: 16px; padding: 30px 20px 22px; }
+      .mp-ad-brand { border-right: 0; padding-right: 0; }
+      .mp-ad-mark { width: 52px; }
+      .mp-ad-cta { width: 100%; }
+    }
+    @media (max-width: 639px) {
+      html, body { font-size: 17px; }
+      .text-xs, .text-\[11px\], .text-\[10px\] { font-size: 1rem !important; line-height: 1.5 !important; }
+      .hero-scope { font-size: 1rem; }
+      p.text-xs, p.text-\[11px\], li.text-xs, td, th, .stack-table td { font-size: 1rem !important; line-height: 1.5 !important; }
+      .hero-title { font-size: 2.625rem !important; }
+      .hero-btn, .seg button, .share-btn, .xw-link { font-size: 1rem !important; }
+      .mp-ad-label { font-size: 0.8125rem !important; }
+      .text-sm { font-size: 1rem !important; line-height: 1.5 !important; }
+      .text-base { font-size: 1.0625rem !important; line-height: 1.55 !important; }
+      .text-lg { font-size: 1.1875rem !important; }
+      p, li, td, dd, label, select, input[type="text"], figcaption { font-size: max(1em, 0px); }
+      body { font-size: 17px; }
+      main p, main li, footer p, footer li { font-size: 1.0625rem; }
+      main p.text-xs, main p.text-sm, main li.text-xs, main li.text-sm, footer p, footer li, footer div { font-size: 1rem; }
+      .area-photo-credit, .area-photo-credit a { font-size: 0.875rem !important; }
+      h1.font-serif:not(.hero-title) { font-size: 2.25rem !important; line-height: 1.12 !important; }
+      .hero-title { font-size: 2.625rem; }
+      .hero-lede { font-size: 1.125rem; }
+      h2.font-serif { font-size: 1.625rem !important; line-height: 1.2 !important; }
+      h3.font-serif { font-size: 1.3125rem !important; line-height: 1.25 !important; }
+      .seg button { font-size: 0.9375rem; }
+      select, input[type="text"] { font-size: 1rem !important; }
+      table { font-size: 1rem; }
+      .hero-btn { width: 100%; }
+      .hero-actions { flex-direction: column; align-items: stretch; }
+      nav button, header button { font-size: 0.9375rem; }
+    }
+    @media print { .mp-ad, .area-hero-cue { display: none !important; } .band { background: #FFFFFF !important; } }
+    .mp-ad { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 12px 0; }
+    .mp-ad:hover { box-shadow: none; transform: none; }
+    .mp-ad:hover .mp-ad-headline { text-decoration: underline; text-underline-offset: 3px; }
+    .mp-ad:focus-visible { outline: 3px solid #00072E; outline-offset: 4px; border-radius: 4px; }
+    .mp-ad-label { top: -6px; right: 0; color: #4A4A4A; }
+    .mp-ad-text { color: #4A4A4A; }
+    @media (max-width: 900px) {
+      .mp-ad { padding: 22px 0 4px; }
+      .mp-ad-label { top: 0; right: 0; }
+    }
+    .mp-ad { background: #DCE8FF; border: 1.5px solid var(--aa-blue); border-radius: 12px; box-shadow: 0 8px 24px rgba(1,99,253,0.12); padding: 30px 36px; }
+    .mp-ad:hover { box-shadow: 0 12px 30px rgba(1,99,253,0.20); }
+    .mp-ad-label { top: 10px; right: 16px; color: #4A4A4A; }
+    .mp-ad-brand { border-right-color: #B9CDF5; }
+    .mp-ad-text { color: #3D3D3D; }
+    .mp-ad-cta { position: relative; overflow: hidden; isolation: isolate; box-shadow: 0 2px 8px rgba(1,99,253,0.30); }
+    .mp-ad-cta::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0) 100%); transform: translateX(-120%) skewX(-15deg); animation: mpAdSheen 7s ease-in-out infinite; }
+    @keyframes mpAdSheen { 0% { transform: translateX(-120%) skewX(-15deg); } 18% { transform: translateX(340%) skewX(-15deg); } 100% { transform: translateX(340%) skewX(-15deg); } }
+    @media (max-width: 900px) {
+      .mp-ad { padding: 32px 20px 22px; }
+      .mp-ad-label { top: 10px; right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .mp-ad-cta::after { animation: none; display: none; } }
+    .mp-ad { background: linear-gradient(115deg, #DCE8FF 0%, #E1EAFF 45%, #E6EEFF 100%); isolation: isolate; }
+    .mp-ad::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, #E4ECFB 0%, #F1E6CC 50%, #F7EBD2 100%); opacity: 0; animation: mpAdGoldPulse 10s ease-in-out infinite; }
+    @keyframes mpAdGoldPulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    .mp-ad-brand { border-right-color: rgba(47,85,151,0.28); }
+    @media (prefers-reduced-motion: reduce) {
+      .mp-ad::before { animation: none; opacity: 1; background: linear-gradient(115deg, #DCE8FF 0%, #E9ECF0 48%, #F7EBD2 100%); }
+    }
+          <a class="mp-ad" id="marketplaceAd" href="https://accel-procurement.web.app/" target="_blank" rel="noopener noreferrer" aria-label="Accel Marketplace: Connecting Local Businesses and Buyers. Visit Accel Marketplace (opens in a new tab)">
+            <span class="mp-ad-label">Advertisement</span>
+            <span class="mp-ad-brand">
+              <img src="assets/accel-marketplace-a.png" alt="" width="240" height="221" class="mp-ad-mark">
+              <span class="mp-ad-name">Accel Marketplace</span>
+            <span class="mp-ad-copy">
+              <span class="mp-ad-headline">Connecting Local Businesses and Buyers</span>
+              <span class="mp-ad-text">Accel Marketplace brings local businesses and the organizations that buy from them together in one place.</span>
+            <span class="mp-ad-cta">Visit Accel Marketplace <span aria-hidden="true">&rarr;</span></span>
+</style>
 </head>
 <body class="min-h-screen flex flex-col bg-white text-accel-ink">
 
@@ -266,6 +353,24 @@
         </div>
       </div>
     </section>
+
+    <!-- Mid-page Accel Marketplace ad, same as the main CBI site -->
+    <div class="band band-tint" id="marketplaceAdBand" style="border-top: 1px solid #D5DCEA; background: #F2F6FF;">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+        <a class="mp-ad" id="marketplaceAd" href="https://accel-procurement.web.app/" target="_blank" rel="noopener noreferrer" aria-label="Accel Marketplace: Connecting Local Businesses and Buyers. Visit Accel Marketplace (opens in a new tab)">
+          <span class="mp-ad-label">Advertisement</span>
+          <span class="mp-ad-brand">
+            <img src="/assets/accel-marketplace-a.png" alt="" width="240" height="221" class="mp-ad-mark">
+            <span class="mp-ad-name">Accel Marketplace</span>
+          </span>
+          <span class="mp-ad-copy">
+            <span class="mp-ad-headline">Connecting Local Businesses and Buyers</span>
+            <span class="mp-ad-text">Accel Marketplace brings local businesses and the organizations that buy from them together in one place.</span>
+          </span>
+          <span class="mp-ad-cta">Visit Accel Marketplace <span aria-hidden="true">&rarr;</span></span>
+        </a>
+      </div>
+    </div>
 
     <!-- Section 1 -->
     <section id="divergence" class="border-t border-accel-border bg-white py-14 sm:py-20">
