@@ -1534,147 +1534,346 @@
   // Profile locator
   // ======================================================================
   function currentArea() { try { return typeof currentDetailArea === "function" ? currentDetailArea() : null; } catch (e) { return null; } }
+
+  let peerMapRaf = 0;
+  let peerMapMode = "3d";
+  function stopPeerMapAnim() { if (peerMapRaf) { cancelAnimationFrame(peerMapRaf); peerMapRaf = 0; } }
+  function addPeerMapCss() {
+    if (document.getElementById("cbiPeerMapCss")) return;
+    const s = document.createElement("style");
+    s.id = "cbiPeerMapCss";
+    s.textContent = `
+      #profileLocator { border-radius: 12px; }
+      .cbipm-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      .cbipm-sub { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #2F5597; margin: 3px 0 0; }
+      .cbipm-seg { display: inline-flex; background: #F2F5FA; border: 1px solid #D5DCEA; border-radius: 8px; padding: 2px; gap: 2px; }
+      .cbipm-seg button { border: 0; background: transparent; color: #2F5597; font-size: 0.8125rem; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
+      .cbipm-seg button[aria-pressed="true"] { background: #FFFFFF; color: #00072E; box-shadow: 0 1px 3px rgba(0,7,46,0.10); }
+      .cbipm-seg button:focus-visible { outline: 2px solid #0163FD; outline-offset: 1px; }
+      .cbipm-stage { position: relative; background: #FAFBFE; border: 1px solid #D5DCEA; border-radius: 10px; overflow: hidden; }
+      .cbipm-stage svg, .cbipm-stage canvas { display: block; width: 100%; height: auto; }
+      .cbipm-stage path.cbipm-area { transition: opacity 150ms ease; }
+      .cbipm-stage path.cbipm-area.is-peer { cursor: pointer; stroke: #0163FD; stroke-width: 1.8; }
+      .cbipm-stage path.cbipm-area.is-self { stroke: #00072E; stroke-width: 2.4; }
+      .cbipm-stage path.cbipm-area.is-dim { opacity: 0.42; }
+      .cbipm-stage path.cbipm-arc-dash { animation: cbimapArcOut 1s linear infinite; }
+      @media (prefers-reduced-motion: reduce) { .cbipm-stage path.cbipm-arc-dash { animation: none; stroke-dashoffset: 0; } }
+      .cbipm-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #E6ECF5; }
+      .cbipm-peers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .cbipm-arc-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; color: #00072E; margin-right: 4px; }
+      .cbipm-arc-badge::before { content: ""; width: 22px; height: 0; border-top: 3px dashed #E8A317; display: inline-block; }
+      .cbipm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid #D5DCEA; background: #FFFFFF; font-size: 0.8125rem; color: #00072E; font-variant-numeric: tabular-nums; }
+      .cbipm-chip.is-self { background: #F2F6FF; border-color: #0163FD; font-weight: 700; }
+      button.cbipm-chip { cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+      button.cbipm-chip:hover { border-color: #0163FD; background: #F8FAFE; }
+      button.cbipm-chip:focus-visible { outline: 2px solid #0163FD; outline-offset: 2px; }
+      .cbipm-chip-score { color: #2F5597; font-weight: 600; }
+      .cbipm-scale { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #5E5E5E; }
+      .cbipm-swatches { display: inline-flex; gap: 2px; }
+      .cbipm-swatches span { width: 14px; height: 8px; border-radius: 2px; display: inline-block; }
+    `;
+    document.head.appendChild(s);
+  }
+
   function renderLocator() {
+    stopPeerMapAnim();
     const body = document.getElementById("detailBody");
     if (!body || !S.geo) return;
     const old = document.getElementById("profileLocator"); if (old) old.remove();
-    const pd = document.getElementById("page-detail");
     const m = currentArea(); if (!m) return;
-    const id = String(m.cbsa); const g = geoSet(); const f = g[id];
+    addPeerMapCss();
+    const id = String(m.cbsa);
+    const k = viewKey();
+    const g = S.geo[k];
+    const f = g && g[id];
     const rows = modelRows();
-    const wrap = document.createElement("div");
-    wrap.id = "profileLocator"; wrap.className = "bg-white border border-accel-border p-6";
+    const me = rows.get(id);
+    const peerList = peersOf(id);
+    const peerIds = peerList.map(p => p.m.id);
+    const peerSet = new Set(peerIds);
     const kindNoun = noun();
+
+    const wrap = document.createElement("section");
+    wrap.id = "profileLocator";
+    wrap.className = "bg-white border border-accel-border p-6";
+    wrap.setAttribute("aria-label", "Peer map locked on " + m.name);
+
     if (!f) {
-      wrap.innerHTML = `<h2 class="font-serif text-xl font-bold text-accel-navy mb-2">Location and Neighbors</h2><p class="text-sm text-accel-muted">A locator map is not available for this ${kindNoun}.</p>`;
+      wrap.innerHTML = `<div class="cbipm-head"><div><h2 class="font-serif text-xl font-bold text-accel-navy">Peer Map</h2><p class="cbipm-sub">Locked on ${esc(m.name)}</p></div></div>
+        <p class="text-sm text-accel-muted">A map boundary is not available for this ${kindNoun}.</p>`;
     } else {
-      // gather neighbors: touching, plus nearest if few
-      let nbs = (f.nb || []).filter(x => g[x]);
-      (f.near || []).forEach(x => { if (nbs.length < 4 && g[x] && !nbs.includes(x)) nbs.push(x); });
-      // view box around area + neighbors
-      let [x0, y0, x1, y1] = f.b;
-      nbs.forEach(n => { const b = g[n].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
-      // limit extent so a huge neighbor doesn't shrink the focus
-      const fb = f.b; const fw = Math.max(fb[2] - fb[0], 6), fh = Math.max(fb[3] - fb[1], 6);
-      const maxW = fw * 3.2, maxH = fh * 3.2;
-      const cx = (fb[0] + fb[2]) / 2, cy = (fb[1] + fb[3]) / 2;
-      if (x1 - x0 > maxW) { x0 = cx - maxW / 2; x1 = cx + maxW / 2; }
-      if (y1 - y0 > maxH) { y0 = cy - maxH / 2; y1 = cy + maxH / 2; }
-      let vw = x1 - x0, vh = y1 - y0; const pad = Math.max(vw, vh) * 0.06;
-      x0 -= pad; y0 -= pad; vw += 2 * pad; vh += 2 * pad;
-      // keep aspect near 4:3
-      const target = 4 / 3;
-      if (vw / vh < target) { const nw = vh * target; x0 -= (nw - vw) / 2; vw = nw; } else { const nh = vw / target; y0 -= (nh - vh) / 2; vh = nh; }
-      // color classes based on composite across the cohort
-      const vals = []; rows.forEach(r => { if (g[r.id]) vals.push(r.cbi); });
+      const vals = [];
+      rows.forEach(r => { if (g[r.id] && r.cbi !== null) vals.push(r.cbi); });
       const br = quantileBreaks(vals, SCALE.length);
-      const col = r => (!r || r.cbi === null) ? NO_DATA : SCALE[classOf(r.cbi, br)];
-      const inView = [];
-      Object.entries(g).forEach(([k, gg]) => {
-        if (["60", "66", "69", "78"].includes(gg.st)) return;
-        const b = gg.b; if (b[2] < x0 || b[0] > x0 + vw || b[3] < y0 || b[1] > y0 + vh) return;
-        inView.push(k);
+      const colOf = r => (!r || r.cbi === null) ? NO_DATA : SCALE[classOf(r.cbi, br)];
+
+      const peerChips = [
+        `<span class="cbipm-chip is-self">${esc(shortName(m.name))}<span class="cbipm-chip-score">${me && me.cbi !== null ? me.cbi.toFixed(1) + " · #" + me.rank : "Not scored"}</span></span>`
+      ].concat(peerList.map(p =>
+        `<button type="button" class="cbipm-chip" data-go="${esc(p.m.id)}">${esc(shortName(p.m.name))}<span class="cbipm-chip-score">${p.m.cbi !== null ? p.m.cbi.toFixed(1) + " · #" + p.m.rank : "—"}</span></button>`
+      )).join("");
+
+      const scaleHtml = `<div class="cbipm-scale"><span>Lower CBI</span><span class="cbipm-swatches">${SCALE.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>Higher</span></div>`;
+
+      wrap.innerHTML = `
+        <div class="cbipm-head">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-accel-navy">Peer Map</h2>
+            <p class="cbipm-sub">Locked on ${esc(m.name)} &middot; Characteristic peers &amp; composite CBI</p>
+          </div>
+          <div class="cbipm-seg" role="group" aria-label="Peer map view">
+            <button type="button" data-pm-mode="3d" aria-pressed="${peerMapMode === "3d" ? "true" : "false"}">3D</button>
+            <button type="button" data-pm-mode="2d" aria-pressed="${peerMapMode === "2d" ? "true" : "false"}">2D</button>
+          </div>
+        </div>
+        <div class="cbipm-stage" id="profilePeerMapStage">
+          <canvas id="profilePeerMap3d" ${peerMapMode === "3d" ? "" : "hidden"} aria-label="3D peer map locked on ${esc(m.name)} showing its characteristic peers"></canvas>
+          <div id="profilePeerMap2d" ${peerMapMode === "2d" ? "" : "hidden"}></div>
+        </div>
+        <div class="cbipm-footer">
+          <div class="cbipm-peers">
+            <span class="cbipm-arc-badge">Peers</span>
+            ${peerChips}
+          </div>
+          ${scaleHtml}
+        </div>
+      `;
+
+      // Build 2D SVG (matching main CBI map + animated gold peer arcs)
+      const host2d = wrap.querySelector("#profilePeerMap2d");
+      const [W, H] = S.geo.viewBox;
+      const svg = document.createElementNS(SVGNS, "svg");
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `2D peer map locked on ${m.name} showing its characteristic peers`);
+      Object.entries(S.geo.states).forEach(([, d]) => {
+        const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); p.setAttribute("fill", LAND); svg.appendChild(p);
       });
-      const fs = Math.max(vw, vh) / 42;
-      const sw = Math.max(vw, vh) / 600;
-      let svg = `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="Locator map of ${esc(m.name)} and neighboring ${plural()}, shaded by composite score">`;
-      Object.entries(S.geo.states).forEach(([st, d]) => { svg += `<path d="${d}" fill="${LAND}"/>`; });
-      inView.forEach(k => {
-        const r = rows.get(k); const self = k === id;
-        svg += `<path class="cbiloc-area" data-id="${esc(k)}" d="${g[k].d}" fill="${col(r)}" fill-rule="evenodd" stroke="${self ? "#00072E" : "#FFFFFF"}" stroke-width="${self ? sw * 3 : sw * 1.2}"/>`;
+      const areaGrp = document.createElementNS(SVGNS, "g");
+      Object.entries(g).forEach(([ak, af]) => {
+        if (["60", "66", "69", "78"].includes(af.st)) return;
+        const r = rows.get(ak);
+        const p = document.createElementNS(SVGNS, "path");
+        p.setAttribute("d", af.d);
+        p.setAttribute("fill", colOf(r));
+        p.setAttribute("fill-rule", "evenodd");
+        p.setAttribute("data-id", ak);
+        const cls = ["cbipm-area"];
+        if (ak === id) cls.push("is-self");
+        else if (peerSet.has(ak)) cls.push("is-peer");
+        else cls.push("is-dim");
+        p.setAttribute("class", cls.join(" "));
+        if (ak !== id && !peerSet.has(ak)) { p.setAttribute("stroke", "#FFFFFF"); p.setAttribute("stroke-width", "0.5"); }
+        areaGrp.appendChild(p);
       });
-      Object.entries(S.geo.states).forEach(([st, d]) => { svg += `<path d="${d}" fill="none" stroke="#9AA4B5" stroke-width="${sw * 1.1}" pointer-events="none"/>`; });
-      // focus outline on top
-      svg += `<path d="${f.d}" fill="none" stroke="#00072E" stroke-width="${sw * 3}" pointer-events="none"/>`;
-      // labels: focus + neighbors
-      const lab = (k, bold) => {
-        const gg = g[k]; const r = rows.get(k); if (!r) return "";
-        const [lx, ly] = gg.c;
-        if (lx < x0 || lx > x0 + vw || ly < y0 || ly > y0 + vh) return "";
-        const short = r.name.replace(/, [A-Z\-]{2,}$/, "");
-        const t = `${short}${r.cbi !== null ? " " + r.cbi.toFixed(1) : ""}`;
-        return `<text class="cbiloc-label" data-k="${esc(k)}" data-self="${bold ? 1 : 0}" x="${lx}" y="${ly}" font-size="${(bold ? fs * 1.05 : fs * 0.85).toFixed(2)}" font-weight="${bold ? 700 : 600}" text-anchor="middle" fill="${SCALE.indexOf(col(r)) >= 4 ? "#FFFFFF" : "#00072E"}" stroke="${SCALE.indexOf(col(r)) >= 4 ? "#00072E" : "#FFFFFF"}" stroke-width="${(fs * 0.28).toFixed(2)}" paint-order="stroke" pointer-events="none" font-family="Open Sans, sans-serif">${esc(t)}</text>`;
+      svg.appendChild(areaGrp);
+      Object.entries(S.geo.states).forEach(([, d]) => {
+        const p = document.createElementNS(SVGNS, "path");
+        p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "#9AA4B5");
+        p.setAttribute("stroke-width", "0.7"); p.setAttribute("vector-effect", "non-scaling-stroke"); p.setAttribute("pointer-events", "none");
+        svg.appendChild(p);
+      });
+      // Gold peer arcs in 2D
+      const arcGrp = document.createElementNS(SVGNS, "g");
+      arcGrp.setAttribute("pointer-events", "none");
+      peerIds.forEach(pid => {
+        if (!g[pid]) return;
+        const ag = arcGeom(f.c, g[pid].c);
+        const dStr = "M" + ag.a[0].toFixed(1) + " " + ag.a[1].toFixed(1) + "Q" + ag.c[0].toFixed(1) + " " + ag.c[1].toFixed(1) + " " + ag.b[0].toFixed(1) + " " + ag.b[1].toFixed(1);
+        const mk = (attrs) => { const e = document.createElementNS(SVGNS, "path"); e.setAttribute("d", dStr); e.setAttribute("fill", "none"); e.setAttribute("vector-effect", "non-scaling-stroke"); for (const kk in attrs) e.setAttribute(kk, attrs[kk]); return e; };
+        arcGrp.appendChild(mk({ stroke: ARC.casing, "stroke-width": String(ARC.w2d + 1.8), "stroke-opacity": "0.85", "stroke-dasharray": ARC.dash2d, class: "cbipm-arc-dash" }));
+        arcGrp.appendChild(mk({ stroke: ARC.gold, "stroke-width": String(ARC.w2d), "stroke-dasharray": ARC.dash2d, class: "cbipm-arc-dash" }));
+        [ag.a, ag.b].forEach((pt, idx) => {
+          const c = document.createElementNS(SVGNS, "circle");
+          c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", idx ? "3.4" : "4.2");
+          c.setAttribute("fill", ARC.gold); c.setAttribute("stroke", ARC.casing); c.setAttribute("stroke-width", "1.4"); c.setAttribute("vector-effect", "non-scaling-stroke");
+          arcGrp.appendChild(c);
+        });
+      });
+      svg.appendChild(arcGrp);
+      INSET_LABELS.forEach(([t, x, y, anchor]) => {
+        const el = document.createElementNS(SVGNS, "text");
+        el.setAttribute("x", x); el.setAttribute("y", y); el.setAttribute("text-anchor", anchor);
+        el.setAttribute("font-size", "13"); el.setAttribute("fill", "#5E5E5E"); el.setAttribute("font-family", "Open Sans, sans-serif");
+        el.textContent = t; svg.appendChild(el);
+      });
+      svg.addEventListener("click", e => {
+        const target = e.target.closest("path.cbipm-area.is-peer");
+        if (!target) return;
+        const r = rows.get(target.getAttribute("data-id"));
+        if (r && typeof openMetroDetail === "function") openMetroDetail(r.name);
+      });
+      host2d.appendChild(svg);
+
+      // 3D canvas renderer locked on id + peerSet
+      const cv = wrap.querySelector("#profilePeerMap3d");
+      const stage = wrap.querySelector("#profilePeerMapStage");
+      const arcStart = performance.now();
+      const drawLocked3d = () => {
+        if (!document.body.contains(cv) || cv.hidden) { peerMapRaf = 0; return; }
+        const pd = document.getElementById("page-detail");
+        if (pd && pd.classList.contains("hidden")) { peerMapRaf = 0; return; }
+        prep3d();
+        const cssW = stage.clientWidth || 720;
+        const phone = PHONE();
+        const scale = cssW / T3.W;
+        const boost = phone ? Math.max(1, Math.min(2.6, 0.68 / scale)) : 1;
+        const topPad = Math.max(T3.maxH + T3.liftArea + 12, phone ? (30 + 22) * boost + 34 / scale : 0);
+        const cssH = (T3.H * T3.ky + topPad + 6) * scale;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) {
+          cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+        }
+        cv.style.height = cssH + "px";
+        const ctx = cv.getContext("2d");
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, dpr * scale * topPad);
+        ctx.clearRect(-10, -topPad - 10, T3.W + 20, T3.H * T3.ky + topPad + 20);
+        const ky = T3.ky;
+
+        // Ground states
+        ctx.save(); ctx.scale(1, ky);
+        ctx.fillStyle = LAND; ctx.strokeStyle = "#C3CAD6"; ctx.lineWidth = 0.7 / scale;
+        groundPaths().forEach(p => { ctx.fill(p); ctx.stroke(p); });
+        ctx.restore();
+
+        const heightFor = (sid, r) => {
+          if (!r || r.cbi === null) return 0;
+          if (sid === id) return phone ? 22 * boost : (6 + Math.max(0, Math.min(100, r.cbi)) / 100 * (T3.maxH - 6));
+          if (peerSet.has(sid)) return phone ? 13 * boost : (5 + Math.max(0, Math.min(100, r.cbi)) / 100 * (T3.maxH - 12));
+          return 0;
+        };
+        const liftFor = (sid) => {
+          if (sid === id) return T3.liftArea * boost;
+          if (peerSet.has(sid)) return T3.liftPeer * boost;
+          return 0;
+        };
+
+        // Shadows for raised shapes
+        ctx.save(); ctx.scale(1, ky);
+        shapes3d.forEach(s => {
+          const lf = liftFor(s.id);
+          if (lf > 0.5) { ctx.save(); ctx.translate(3, 5); ctx.fillStyle = "rgba(0,7,46,0.18)"; ctx.fill(s.path, "evenodd"); ctx.restore(); }
+        });
+        ctx.restore();
+
+        const drawOne = (s, focusedPass) => {
+          const r = rows.get(s.id);
+          let base = colOf(r);
+          const isSelf = s.id === id;
+          const isP = peerSet.has(s.id);
+          if (!isSelf && !isP) base = mixWhite(base, 0.45);
+          const h = heightFor(s.id, r), lf = liftFor(s.id);
+          const top = h + lf, yTop = -top, yBot = -lf;
+          ctx.save();
+          if (focusedPass) { ctx.shadowColor = "rgba(0,7,46,0.28)"; ctx.shadowBlur = 7 / scale; ctx.shadowOffsetY = 3 / scale; }
+          if (top > 0.3) {
+            s.rings.forEach((ring, ri) => {
+              const ccw = signedArea(ring) < 0;
+              ctx.beginPath();
+              for (let i = 0; i < ring.length; i++) {
+                const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length];
+                const facesViewer = ccw ? (x2 > x1) : (x2 < x1);
+                if (!facesViewer) continue;
+                ctx.moveTo(x1, y1 * ky + yTop); ctx.lineTo(x2, y2 * ky + yTop); ctx.lineTo(x2, y2 * ky + yBot); ctx.lineTo(x1, y1 * ky + yBot); ctx.closePath();
+              }
+              const grad = ctx.createLinearGradient(0, yTop, 0, Math.min(yBot, yTop + 0.01));
+              grad.addColorStop(0, mixWhite(base, ri === 0 ? 0.22 : 0.12));
+              grad.addColorStop(1, shade(base, ri === 0 ? 0.86 : 0.78));
+              ctx.fillStyle = grad; ctx.fill();
+              ctx.strokeStyle = shade(base, 0.8); ctx.lineWidth = 0.4 / scale; ctx.stroke();
+            });
+          }
+          ctx.shadowColor = "transparent";
+          ctx.save(); ctx.translate(0, yTop); ctx.scale(1, ky);
+          ctx.fillStyle = base; ctx.fill(s.path, "evenodd");
+          ctx.lineWidth = (isSelf ? 2.4 : isP ? 1.8 : 0.5) / scale;
+          ctx.strokeStyle = isSelf ? "#00072E" : isP ? "#0163FD" : mixWhite(base, 0.35);
+          ctx.stroke(s.path);
+          ctx.restore();
+          ctx.restore();
+        };
+
+        // Pass 1: flat non-focus areas, then peers, then self on top
+        shapes3d.forEach(s => { if (s.id !== id && !peerSet.has(s.id)) drawOne(s, false); });
+        shapes3d.forEach(s => { if (peerSet.has(s.id)) drawOne(s, true); });
+        shapes3d.forEach(s => { if (s.id === id) drawOne(s, true); });
+
+        // Gold peer arcs in 3D
+        const topOf = sid => heightFor(sid, rows.get(sid)) + liftFor(sid);
+        const src = [f.c[0], f.c[1] * ky - topOf(id)];
+        const reduced = REDUCED();
+        const period = (ARC.dash[0] + ARC.dash[1]) / scale;
+        const off = reduced ? 0 : -(((performance.now() - arcStart) / 1000) * ARC.speed / scale) % period;
+        peerIds.forEach(pid => {
+          if (!g[pid]) return;
+          const dst = [g[pid].c[0], g[pid].c[1] * ky - topOf(pid)];
+          const arc = arcGeom(src, dst, ky);
+          ctx.save();
+          ctx.lineCap = "butt";
+          ctx.beginPath(); ctx.moveTo(arc.a[0], arc.a[1]); ctx.quadraticCurveTo(arc.c[0], arc.c[1], arc.b[0], arc.b[1]);
+          ctx.setLineDash([ARC.dash[0] / scale, ARC.dash[1] / scale]); ctx.lineDashOffset = off;
+          ctx.strokeStyle = ARC.casing; ctx.globalAlpha = 0.85; ctx.lineWidth = (ARC.w3d + 1.8) / scale; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.strokeStyle = ARC.gold; ctx.lineWidth = ARC.w3d / scale; ctx.stroke();
+          ctx.setLineDash([]);
+          [arc.a, arc.b].forEach((pt, idx) => {
+            ctx.beginPath(); ctx.arc(pt[0], pt[1], (idx ? 3.4 : 4.2) / scale, 0, Math.PI * 2);
+            ctx.fillStyle = ARC.gold; ctx.fill(); ctx.lineWidth = 1.4 / scale; ctx.strokeStyle = ARC.casing; ctx.stroke();
+          });
+          ctx.restore();
+        });
+
+        // Label pill for the locked area
+        const lx = f.c[0], ly = f.b[1] * ky - topOf(id) - 8 / scale;
+        const txt = shortName(m.name);
+        ctx.font = "600 " + (12 / scale) + "px 'Open Sans', sans-serif";
+        const tw = ctx.measureText(txt).width, pad = 6 / scale, hh = 18 / scale;
+        const bx = Math.max(2, Math.min(T3.W - tw - 2 * pad - 2, lx - tw / 2 - pad));
+        const by = ly - hh;
+        ctx.save();
+        ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#00072E"; ctx.lineWidth = 1 / scale;
+        ctx.beginPath(); ctx.rect(bx, by, tw + 2 * pad, hh); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#00072E"; ctx.textBaseline = "middle"; ctx.fillText(txt, bx + pad, by + hh / 2);
+        ctx.restore();
+
+        // Inset labels
+        ctx.fillStyle = "#5E5E5E";
+        ctx.font = `${Math.max(12, 10.5 / scale)}px "Open Sans", sans-serif`;
+        ctx.save(); INSET_LABELS.forEach(([t, x, y, anchor]) => { ctx.textAlign = anchor; ctx.fillText(t, x, y * ky); }); ctx.restore();
+
+        if (peerIds.length && !reduced) peerMapRaf = requestAnimationFrame(drawLocked3d);
       };
-      locatorLabelJob = () => placeLocatorLabels(wrap.querySelector("svg"), g, [x0, y0, vw, vh], fs);
-      const narrow = (document.getElementById("detailBody") || document.body).clientWidth < 640;
-      if (!narrow) nbs.forEach(n => { svg += lab(n, false); });
-      svg += lab(id, true);
-      svg += `</svg>`;
-      // side text
-      const me = rows.get(id);
-      const nbRows = nbs.map(n => rows.get(n)).filter(Boolean);
-      const scoredNb = nbRows.filter(r => r.cbi !== null);
-      let story = "";
-      if (me && me.cbi !== null && scoredNb.length) {
-        const higher = scoredNb.filter(r => r.cbi > me.cbi).length;
-        const best = scoredNb.slice().sort((a, b) => b.cbi - a.cbi)[0];
-        const avg = scoredNb.reduce((s, r) => s + r.cbi, 0) / scoredNb.length;
-        story = `${esc(m.name)} scores ${me.cbi.toFixed(1)}, compared with an average of ${avg.toFixed(1)} for the ${scoredNb.length} neighboring ${scoredNb.length === 1 ? kindNoun : plural()} shown. ` +
-          (higher === 0 ? `It scores higher than all of them.` : `${higher} of them score${higher === 1 ? "s" : ""} higher, led by ${esc(best.name)} at ${best.cbi.toFixed(1)}.`);
-      } else if (me && me.cbi === null) {
-        story = `${esc(m.name)} is not scored. Neighboring ${plural()} are shaded by their composite scores.`;
-      }
-      const listItems = [me].concat(nbRows.slice().sort((a, b) => (a.cbi === null) - (b.cbi === null) || b.cbi - a.cbi)).filter(Boolean).map(r =>
-        `<li>${r.id === id ? `<span class="cbiloc-self">${esc(r.name)} (this ${kindNoun})</span>` : `<button type="button" data-go="${esc(r.id)}">${esc(r.name)}</button>`}<span class="v">${r.cbi === null ? "Not scored" : r.cbi.toFixed(1) + " &middot; #" + r.rank}</span></li>`).join("");
-      wrap.innerHTML = `<h2 class="font-serif text-xl font-bold text-accel-navy mb-1">Location and Neighbors</h2>
-        <p class="text-xs text-accel-muted mb-4">The ${kindNoun} boundary is outlined in dark navy. Neighboring ${plural()} are shaded by composite CBI score.</p>
-        <div class="cbiloc"><div>${svg}</div><div class="cbiloc-side">${story ? `<p>${story}</p>` : ""}<ul class="cbiloc-list">${listItems}</ul>
-        <div class="cbimap-legend" style="margin-top:10px"><div class="cbimap-legend-row">${SCALE.map((c, i) => `<span class="cbimap-legend-item"><span class="cbimap-sw" style="background:${c}"></span>${i === 0 ? "Lower" : i === SCALE.length - 1 ? "Higher" : ""}</span>`).filter((x, i) => i === 0 || i === SCALE.length - 1).join("")}</div></div></div></div>`;
-      wrap.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { const r = rows.get(b.getAttribute("data-go")); if (r && typeof openMetroDetail === "function") openMetroDetail(r.name); }));
-      wrap.querySelectorAll("path.cbiloc-area").forEach(p => p.addEventListener("click", () => { const r = rows.get(p.getAttribute("data-id")); if (r && r.id !== id && typeof openMetroDetail === "function") openMetroDetail(r.name); }));
+
+      // Mode switch buttons
+      wrap.querySelectorAll("[data-pm-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          peerMapMode = btn.getAttribute("data-pm-mode");
+          wrap.querySelectorAll("[data-pm-mode]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("data-pm-mode") === peerMapMode ? "true" : "false"));
+          cv.hidden = peerMapMode !== "3d";
+          host2d.hidden = peerMapMode !== "2d";
+          stopPeerMapAnim();
+          if (peerMapMode === "3d") drawLocked3d();
+          if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_map_interaction", { interaction_type: "profile_peer_map_view", value: peerMapMode, perspective: isMarket() ? "market" : "metro" });
+        });
+      });
+
+      // Peer chip navigation
+      wrap.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+        const r = rows.get(b.getAttribute("data-go"));
+        if (r && typeof openMetroDetail === "function") openMetroDetail(r.name);
+      }));
+
+      // Insert after #profileInsights (or after score cards)
+      const ins = document.getElementById("profileInsights");
+      const anchor = (ins && ins.parentElement === body) ? ins : body.children[0];
+      if (anchor && anchor.nextSibling) body.insertBefore(wrap, anchor.nextSibling); else body.appendChild(wrap);
+
+      if (peerMapMode === "3d") requestAnimationFrame(drawLocked3d);
+      return;
     }
-    // place after the insights block when present, otherwise after the crosswalk or the score cards
+
     const ins = document.getElementById("profileInsights");
-    const xw = document.getElementById("crosswalkBlock");
-    const anchor = (ins && ins.parentElement === body) ? ins : (xw && xw.parentElement === body) ? xw : body.children[0];
+    const anchor = (ins && ins.parentElement === body) ? ins : body.children[0];
     if (anchor && anchor.nextSibling) body.insertBefore(wrap, anchor.nextSibling); else body.appendChild(wrap);
-    if (locatorLabelJob) { try { locatorLabelJob(); } catch (e) { console.error("locator labels", e); } locatorLabelJob = null; }
-  }
-  // Collision-aware label placement for the locator map: the focused area keeps its label; each neighbor
-  // label tries its centroid, then positions above, below, left and right of it, and is hidden if none fit.
-  // Every neighbor stays in the side list.
-  function placeLocatorLabels(svg, g, vb, fs) {
-    if (!svg) return;
-    const [vx, vy, vw, vh] = vb;
-    const labels = [...svg.querySelectorAll("text.cbiloc-label")];
-    const placed = [];
-    const pad = fs * 0.18;
-    const hits = (a, b) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
-    const boxOf = el => { const b = el.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
-    const self = labels.filter(t => t.getAttribute("data-self") === "1");
-    self.forEach(t => placed.push(boxOf(t)));
-    const others = labels.filter(t => t.getAttribute("data-self") !== "1");
-    // larger neighbors first so they get the best spots
-    others.sort((a, b) => (g[b.getAttribute("data-k")].a || 0) - (g[a.getAttribute("data-k")].a || 0));
-    for (const t of others) {
-      const k = t.getAttribute("data-k"); const bb = g[k].b;
-      const cx = +t.getAttribute("x"), cy = +t.getAttribute("y");
-      const b0 = boxOf(t); const w = b0.w, h = b0.h;
-      const gap = fs * 0.35;
-      const cands = [[cx, cy]];
-      const dys = [-(h + gap), h + gap, -(2 * h + gap), 2 * h + gap];
-      for (const dy of dys) cands.push([cx, cy + dy]);
-      cands.push([bb[0] - gap - w / 2, cy], [bb[2] + gap + w / 2, cy]);
-      cands.push([bb[0] - gap - w / 2, cy - h], [bb[2] + gap + w / 2, cy - h], [bb[0] - gap - w / 2, cy + h], [bb[2] + gap + w / 2, cy + h]);
-      cands.push([cx - w * 0.6, cy - h - gap], [cx + w * 0.6, cy - h - gap], [cx - w * 0.6, cy + h + gap], [cx + w * 0.6, cy + h + gap]);
-      let done = false;
-      for (const [x, y] of cands) {
-        t.setAttribute("x", x.toFixed(2)); t.setAttribute("y", y.toFixed(2));
-        const b = boxOf(t);
-        if (b.x < vx || b.y < vy || b.x + b.w > vx + vw || b.y + b.h > vy + vh) continue;
-        if (placed.some(p => hits(b, p))) continue;
-        placed.push(b); done = true; break;
-      }
-      if (!done) t.remove();
-      else if (Math.abs(+t.getAttribute("x") - cx) > 0.01 || Math.abs(+t.getAttribute("y") - cy) > 0.01) {
-        // moved label: thin leader from the neighbor's centroid to the label edge
-        const lx = +t.getAttribute("x"), ly = +t.getAttribute("y");
-        const line = document.createElementNS(SVGNS, "line");
-        line.setAttribute("x1", cx); line.setAttribute("y1", cy); line.setAttribute("x2", lx); line.setAttribute("y2", ly - h * 0.3);
-        line.setAttribute("stroke", "#5E5E5E"); line.setAttribute("stroke-width", (fs * 0.08).toFixed(2)); line.setAttribute("pointer-events", "none");
-        svg.insertBefore(line, t);
-      }
-    }
   }
 
   let locatorLabelJob = null;

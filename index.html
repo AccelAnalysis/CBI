@@ -687,8 +687,15 @@
     .area-carousel-slide.is-active { opacity: 1; }
     .area-carousel-slide img, .area-photo-single img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .area-photo-single { margin: 0; }
-    .area-photo-single img { border: 1px solid #D5DCEA; aspect-ratio: 16 / 9; }
-    .area-carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; border: 1px solid #D5DCEA; background: rgba(255,255,255,0.92); color: #00072E; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,7,46,0.18); }
+    .area-photo-single-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #D5DCEA; border-radius: 10px; background: #F2F6FF; }
+    .area-photo-single img { border: 0; aspect-ratio: auto; width: 100%; height: 100%; }
+    .area-carousel { border-radius: 10px; }
+    .area-carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 4; width: 44px; height: 44px; border-radius: 999px; border: 1px solid #D5DCEA; background: rgba(255,255,255,0.92); color: #00072E; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,7,46,0.18); }
+    .area-carousel-dots { z-index: 3; }
+    .subcat-sub-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #2F5597; margin: 3px 0 16px; }
+    .subcat-bar-track { position: relative; height: 6px; background: #EEF1F8; border-radius: 999px; margin-top: 6px; }
+    .subcat-bar-fill { height: 100%; border-radius: 999px; background: #0163FD; }
+    .subcat-bar-med { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #00072E; border-radius: 1px; transform: translateX(-1px); }
     .area-carousel-btn:hover { background: #FFFFFF; color: #0163FD; }
     .area-carousel-btn:focus-visible { outline: 3px solid #0163FD; outline-offset: 2px; }
     .area-carousel-btn.prev { left: 12px; }
@@ -2307,55 +2314,51 @@
       if (document.getElementById("detailHeadline")) document.getElementById("detailHeadline").textContent = m.meta.headline;
       const body = document.getElementById("detailBody");
       if (body) {
+        const subcatMed = sc => {
+          const vals = MODEL.map(x => x.subcats[sc]).filter(v => v !== null && v !== undefined && Number.isFinite(v));
+          return vals.length ? percentile(vals, 0.5) : null;
+        };
         body.innerHTML = `
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white border border-accel-border p-6 tabular-nums">
-            <div><div class="text-xs text-accel-subtle">Composite CBI</div><div class="text-3xl font-serif font-bold text-accel-navy">${scoreText(m.cbi)}</div></div>
-            <div><div class="text-xs text-accel-subtle">Foundations</div><div class="text-3xl font-serif font-bold text-accel-ink">${pillarText(m.foundations)}</div></div>
-            <div><div class="text-xs text-accel-subtle">Agents</div><div class="text-3xl font-serif font-bold text-accel-ink">${pillarText(m.agents)}</div></div>
-            <div><div class="text-xs text-accel-subtle">Outcomes</div><div class="text-3xl font-serif font-bold text-accel-ink">${pillarText(m.outcomes)}</div></div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white border border-accel-border rounded-xl p-6 tabular-nums">
+            <div><div class="text-xs font-medium text-accel-subtle">Composite CBI</div><div class="text-3xl font-serif font-bold text-accel-navy mt-0.5">${scoreText(m.cbi)}</div></div>
+            <div><div class="text-xs font-medium text-accel-subtle">Foundations</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.foundations)}</div></div>
+            <div><div class="text-xs font-medium text-accel-subtle">Agents</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.agents)}</div></div>
+            <div><div class="text-xs font-medium text-accel-subtle">Outcomes</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.outcomes)}</div></div>
           </div>
-          ${crosswalkBlock(m)}
-          <div class="bg-white border border-accel-border p-6">
-            <h2 class="font-serif text-xl font-bold text-accel-navy mb-4">9 Sub-Category Scores</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm tabular-nums">
-              ${SUBCAT_ORDER.map(sc => `
-                <div class="border-b border-accel-border pb-2 flex items-center justify-between">
-                  <span class="text-accel-muted">${sc}</span>
-                  <strong class="text-accel-navy">${m.subcats[sc] === null || m.subcats[sc] === undefined ? '<span class="italic font-normal text-accel-muted">Missing</span>' : m.subcats[sc].toFixed(1)}</strong>
-                </div>
-              `).join("")}
+          <div class="bg-white border border-accel-border rounded-xl p-6" id="subcatScoresBlock">
+            <h2 class="font-serif text-xl font-bold text-accel-navy">9 Sub-Category Scores</h2>
+            <p class="subcat-sub-label">10&ndash;100 scale &middot; Vertical mark shows national median</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 text-sm tabular-nums">
+              ${SUBCAT_ORDER.map(sc => {
+                const v = m.subcats[sc];
+                const hasV = v !== null && v !== undefined && Number.isFinite(v);
+                const med = subcatMed(sc);
+                const pct = hasV ? Math.max(4, Math.min(100, v)).toFixed(1) : "0";
+                return `
+                <div class="pb-1" data-subcat-row data-subcat-label="${escHtml(sc)}" data-subcat-val="${hasV ? v.toFixed(1) : 'Missing'}">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-accel-ink font-medium">${sc}</span>
+                    <strong class="text-accel-navy">${hasV ? v.toFixed(1) : '<span class="italic font-normal text-accel-muted">Missing</span>'}</strong>
+                  </div>
+                  <div class="subcat-bar-track" aria-hidden="true">
+                    ${hasV ? `<div class="subcat-bar-fill" style="width:${pct}%"></div>` : ""}
+                    ${med !== null ? `<div class="subcat-bar-med" style="left:${Math.max(2, Math.min(98, med)).toFixed(1)}%" title="National median: ${med.toFixed(1)}"></div>` : ""}
+                  </div>
+                </div>`;
+              }).join("")}
             </div>
           </div>
-          <div class="bg-white border border-accel-border p-6 overflow-x-auto">
-            <h2 class="font-serif text-xl font-bold text-accel-navy mb-1">36 Indicators: Published Values</h2>
-            <p class="text-xs text-accel-muted mb-4">Real values from public sources. "Missing" means no usable public value was available; missing values are not estimated. National rank is among ${P_NOUN() === "market" ? "markets" : "metros"} with a value, best first.</p>
-            <table class="w-full text-xs tabular-nums">
-              <thead><tr class="text-left text-accel-subtle tracking-wider border-b border-accel-border">
-                <th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Indicator</th><th class="py-2 pr-3 text-right">Value</th><th class="py-2 pr-3 text-right">Cohort median</th><th class="py-2 pr-3 text-right">Rank</th><th class="py-2 pr-3">Source</th><th class="py-2">Year</th>
-              </tr></thead>
-              <tbody>
-                ${INDICATORS_36.map(ind => {
-                  const mIdx = METRO_NAMES.indexOf(m.name);
-                  const v = ind.vals[mIdx];
-                  const present = ind.vals.filter(x => x !== null && Number.isFinite(x));
-                  const missing = v === null || !Number.isFinite(v);
-                  const med = present.length ? percentile(present, 0.5) : null;
-                  const rank = missing ? null : 1 + present.filter(x => ind.pol === 1 ? x > v : x < v).length;
-                  return `<tr class="border-b border-accel-border align-top">
-                    <td class="py-1.5 pr-3 font-semibold text-accel-navy">${ind.id}</td>
-                    <td class="py-1.5 pr-3">${ind.name}</td>
-                    <td class="py-1.5 pr-3 text-right ${missing ? 'text-accel-subtle italic' : 'font-semibold'}">${missing ? (present.length ? 'Missing' : 'Missing (no source)') : formatIndicatorValue(v, ind.fmt)}</td>
-                    <td class="py-1.5 pr-3 text-right text-accel-muted">${med === null ? '—' : formatIndicatorValue(med, ind.fmt)}</td>
-                    <td class="py-1.5 pr-3 text-right">${rank === null ? '—' : '#' + rank + ' / ' + present.length}</td>
-                    <td class="py-1.5 pr-3 text-accel-muted">${present.length ? ind.source : 'No usable public source retrieved'}</td>
-                    <td class="py-1.5 text-accel-muted">${ind.year || '—'}</td>
-                  </tr>`;
-                }).join("")}
-              </tbody>
-            </table>
+          <div class="bg-white border border-accel-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" id="requestDataSection">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-accel-navy">Need the Underlying Indicator Data?</h2>
+              <p class="subcat-sub-label" style="margin-bottom:6px">36 Published Indicators &middot; 2027.1 Edition</p>
+              <p class="text-sm text-accel-muted max-w-2xl">Request the complete published indicator dataset for <strong class="text-accel-ink">${escHtml(m.name)}</strong> directly from Accel Analysis.</p>
+            </div>
+            <button type="button" id="requestDataBtn" onclick="openDataRequestModal(this)" aria-haspopup="dialog" aria-controls="cbiDataReqModal" class="share-btn shrink-0 self-start sm:self-center">Request data</button>
           </div>
-          <div class="bg-white border border-accel-border border-l-4 border-l-accel-blue p-6" id="feedbackSection">
-            <h2 class="font-serif text-xl font-bold text-accel-navy mb-1">Is This Accurate for Your Area?</h2>
+          <div class="bg-white border border-accel-border border-l-4 border-l-accel-blue rounded-xl p-6" id="feedbackSection">
+            <h2 class="font-serif text-xl font-bold text-accel-navy">Is This Accurate for Your Area?</h2>
+            <p class="subcat-sub-label" style="margin-bottom:8px">Profile Feedback</p>
             <p class="text-sm text-accel-muted mb-4 max-w-3xl">Tell us what we got right or missed about <strong class="text-accel-ink" id="feedbackAreaName">${escHtml(m.name)}</strong>. Your comments help us improve this profile.</p>
             <div class="flex flex-wrap items-center gap-3">
               <a id="feedbackLink" href="https://accelanalysis.com/contact-us" target="_blank" rel="noopener noreferrer" class="share-btn inline-flex items-center no-underline">Send feedback</a>
@@ -2728,16 +2731,35 @@
     }
     let carTimer = null;
     function stopAuto() { if (carTimer) { clearInterval(carTimer); carTimer = null; } }
+    function profileOverlayShortName(name) {
+      let t = String(name || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+      const mm = t.match(/,\s*([A-Z]{2}(?:--|-[A-Z]{2})*)$/);
+      if (mm) t = t.slice(0, mm.index);
+      t = t.replace(/ consolidated government$/i, "").replace(/ (city )?area$/i, "").replace(/ (city|town|CDP|village|borough|municipality)$/i, "").replace(/ zona urbana$/i, "");
+      let city = t.split(/--/)[0].split("/")[0];
+      if (!/^(Winston-Salem|Wilkes-Barre)/i.test(city)) city = city.split(/-(?=[A-Z])/)[0];
+      return city.trim() || String(name || "");
+    }
+    function profileOverlayHtml(m) {
+      const rankLabel = m.nationalRank !== null && m.nationalRank !== undefined ? ("#" + m.nationalRank) : "Not scored";
+      const shortLabel = profileOverlayShortName(m.name);
+      const regLabel = m.region === "Territory" ? "U.S. Territory" : ((m.region || "") + " region");
+      return `<div class="hero-rank-overlay" aria-hidden="true"><span class="hero-rank-num">${esc(rankLabel)}</span><span class="hero-rank-name">${esc(shortLabel)}</span><span class="hero-rank-region">${esc(regLabel)}</span></div>`;
+    }
     function renderHeaderPhoto(m) {
       const host = document.getElementById("detailPhoto");
       if (!host) return;
       stopAuto();
       const list = photosFor(m);
       if (!list.length) { host.innerHTML = placeholderHtml(m.name, "header"); return; }
+      const overlay = profileOverlayHtml(m);
       if (list.length === 1) {
         const p = list[0];
         host.innerHTML = `<figure class="area-photo-single">
-          <img src="${BASE}header/${p.id}.webp" width="${p.hw}" height="${p.hh}" alt="${esc(m.name)}" decoding="async">
+          <div class="area-photo-single-frame">
+            <img src="${BASE}header/${p.id}.webp" width="${p.hw}" height="${p.hh}" alt="${esc(m.name)}" decoding="async">
+            ${overlay}
+          </div>
           <figcaption class="area-photo-credit">${creditHtml(p)}</figcaption>
         </figure>`;
         return;
@@ -2749,6 +2771,7 @@
             <img src="${BASE}header/${p.id}.webp" width="${p.hw}" height="${p.hh}" alt="${esc(m.name)}, photo ${i + 1} of ${n}" decoding="async"${i === 0 ? "" : ' loading="lazy"'} draggable="false">
           </div>`).join("")}
         </div>
+        ${overlay}
         <button type="button" class="area-carousel-btn prev" aria-label="Previous photo">&#10094;</button>
         <button type="button" class="area-carousel-btn next" aria-label="Next photo">&#10095;</button>
         <div class="area-carousel-dots" aria-hidden="true">${list.map((_, i) => `<span class="${i === 0 ? "is-active" : ""}"></span>`).join("")}</div>
@@ -2904,7 +2927,7 @@
     function makeHeroLinkable() {
       const host = document.getElementById("detailPhoto");
       if (!host || host.querySelector(".area-hero-link")) return;
-      const visual = host.querySelector(".area-carousel") || host.querySelector(".area-photo-single img") || host.querySelector(".area-photo-placeholder");
+      const visual = host.querySelector(".area-carousel") || host.querySelector(".area-photo-single-frame") || host.querySelector(".area-photo-single img") || host.querySelector(".area-photo-placeholder");
       if (!visual) return;
       const a = document.createElement("a");
       a.className = "area-hero-link";
@@ -2920,8 +2943,9 @@
         cue.className = "area-hero-cue";
         cue.setAttribute("aria-hidden", "true");
         cue.innerHTML = "View the Full Study &rarr;";
-        (visual.classList.contains("area-carousel") ? visual : a).appendChild(cue);
-        if (!visual.classList.contains("area-carousel")) { a.style.position = "relative"; }
+        const isFramed = visual.classList.contains("area-carousel") || visual.classList.contains("area-photo-single-frame");
+        (isFramed ? visual : a).appendChild(cue);
+        if (!isFramed) { a.style.position = "relative"; }
       }
       let down = null, swiped = false;
       a.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; swiped = false; }, true);
@@ -3798,6 +3822,123 @@
       sending = true; btn.disabled = true; btn.textContent = "Submitting…";
       if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe", { source: "header_popup" });
       const payload = { name: name, email: email, organization: org, item: "CBI Updates Subscription (2027.2) [Header popup]", page: location.href };
+      fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), keepalive: true })
+        .catch(() => {})
+        .finally(() => { sending = false; btn.disabled = false; done(); });
+    });
+  })();
+  </script>
+
+  <!-- Profile Data Request modal: submits to the existing CBI PDF Requests Google Sheet -->
+  <div id="cbiDataReqModal" class="cbi-sub-overlay" hidden>
+    <div class="cbi-sub-dialog" role="dialog" aria-modal="true" aria-labelledby="cbiDataReqTitle" aria-describedby="cbiDataReqIntro">
+      <button type="button" class="cbi-sub-close" id="cbiDataReqClose" aria-label="Close">&times;</button>
+      <h2 id="cbiDataReqTitle" class="cbi-sub-title">Request Profile Data</h2>
+      <p id="cbiDataReqAreaLabel" class="cbi-sub-eyebrow" style="margin:4px 0 10px">2027.1 Published Dataset</p>
+      <p id="cbiDataReqIntro" class="cbi-sub-intro">Share your contact details and our team will follow up with the published 36-indicator dataset for this area.</p>
+      <form id="cbiDataReqForm" novalidate>
+        <div class="cbi-sub-field">
+          <label for="cbiDataReqName">Name <span aria-hidden="true">*</span></label>
+          <input id="cbiDataReqName" name="name" type="text" required autocomplete="name" maxlength="120" aria-describedby="cbiDataReqNameErr">
+          <div id="cbiDataReqNameErr" class="cbi-sub-err" role="alert" hidden></div>
+        </div>
+        <div class="cbi-sub-field">
+          <label for="cbiDataReqEmail">Email <span aria-hidden="true">*</span></label>
+          <input id="cbiDataReqEmail" name="email" type="email" required autocomplete="email" maxlength="160" aria-describedby="cbiDataReqEmailErr">
+          <div id="cbiDataReqEmailErr" class="cbi-sub-err" role="alert" hidden></div>
+        </div>
+        <div class="cbi-sub-field">
+          <label for="cbiDataReqOrg">Organization <span style="font-weight:400;color:#5E5E5E">(optional)</span></label>
+          <input id="cbiDataReqOrg" name="organization" type="text" autocomplete="organization" maxlength="160">
+        </div>
+        <input type="text" name="website" id="cbiDataReqHp" class="cbi-sub-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" id="cbiDataReqSubmit" class="cbi-sub-submit">Request data</button>
+        <p id="cbiDataReqStatus" class="cbi-sub-status" role="status" aria-live="polite" hidden></p>
+        <p class="cbi-sub-note">Accel Analysis uses your details only to fulfill your data request.</p>
+      </form>
+    </div>
+  </div>
+  <script>
+  (function () {
+    "use strict";
+    const ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const overlay = document.getElementById("cbiDataReqModal");
+    if (!overlay) return;
+    const dialog = overlay.querySelector(".cbi-sub-dialog");
+    const closeBtn = document.getElementById("cbiDataReqClose");
+    const areaLbl = document.getElementById("cbiDataReqAreaLabel");
+    const form = document.getElementById("cbiDataReqForm");
+    const nameEl = document.getElementById("cbiDataReqName"), emailEl = document.getElementById("cbiDataReqEmail"), orgEl = document.getElementById("cbiDataReqOrg"), hpEl = document.getElementById("cbiDataReqHp");
+    const nameErr = document.getElementById("cbiDataReqNameErr"), emailErr = document.getElementById("cbiDataReqEmailErr");
+    const btn = document.getElementById("cbiDataReqSubmit"), status = document.getElementById("cbiDataReqStatus");
+    let opener = null, sending = false, prevOverflow = "", currentAreaName = "", currentAreaId = "", currentPerspective = "metro";
+
+    function focusables() {
+      return [...dialog.querySelectorAll('button:not([disabled]), input:not([tabindex="-1"]), [href], select, textarea')].filter(el => el.offsetParent !== null || el === document.activeElement);
+    }
+    function open(from) {
+      opener = from || document.activeElement;
+      let area = null;
+      try { area = typeof currentDetailArea === "function" ? currentDetailArea() : null; } catch (e) {}
+      currentPerspective = (typeof isMarketView === "function" && isMarketView()) ? "market" : "metro";
+      currentAreaName = area ? area.name : ((document.getElementById("detailTitle") || {}).textContent || "Profile").trim();
+      currentAreaId = area ? String(area.cbsa || area.id || "") : "";
+      if (areaLbl) areaLbl.textContent = currentAreaName + " · 2027.1 Published Dataset";
+      nameErr.hidden = true; emailErr.hidden = true;
+      nameEl.removeAttribute("aria-invalid"); emailEl.removeAttribute("aria-invalid");
+      status.hidden = true; status.textContent = "";
+      btn.disabled = false; btn.textContent = "Request data";
+      overlay.hidden = false;
+      prevOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      setTimeout(() => nameEl.focus({ preventScroll: true }), 0);
+      if (typeof window.cbiTrack === "function") {
+        window.cbiTrack("cbi_data_request_open", { perspective: currentPerspective, area_id: currentAreaId });
+      }
+    }
+    function close() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      document.documentElement.style.overflow = prevOverflow;
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+    window.openDataRequestModal = open;
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("mousedown", e => { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", e => {
+      if (overlay.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key === "Tab") {
+        const f = focusables(); if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (sending) return;
+      nameErr.hidden = true; emailErr.hidden = true;
+      nameEl.removeAttribute("aria-invalid"); emailEl.removeAttribute("aria-invalid");
+      const name = nameEl.value.trim(), email = emailEl.value.trim(), org = orgEl.value.trim();
+      let bad = null;
+      if (!name) { nameErr.textContent = "Enter your name."; nameErr.hidden = false; nameEl.setAttribute("aria-invalid", "true"); bad = nameEl; }
+      if (!email) { emailErr.textContent = "Enter your email address."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      else if (!EMAIL_RE.test(email)) { emailErr.textContent = "Enter a valid email address, like name@example.com."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      if (bad) { bad.focus(); return; }
+      const done = () => {
+        status.textContent = "Thank you. Your data request for " + currentAreaName + " has been received.";
+        status.hidden = false; form.reset(); btn.textContent = "Request sent"; closeBtn.focus({ preventScroll: true });
+      };
+      if (hpEl && hpEl.value) { done(); return; }
+      sending = true; btn.disabled = true; btn.textContent = "Submitting…";
+      if (typeof window.cbiTrack === "function") {
+        window.cbiTrack("cbi_data_request_submit", { perspective: currentPerspective, area_id: currentAreaId });
+      }
+      const itemLabel = "Data Request: " + currentAreaName + (currentPerspective === "market" ? " (Market)" : " (Metro)");
+      const payload = { name: name, email: email, organization: org, item: itemLabel, page: location.href };
       fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), keepalive: true })
         .catch(() => {})
         .finally(() => { sending = false; btn.disabled = false; done(); });

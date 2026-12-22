@@ -1,166 +1,179 @@
-/* Accel Analysis CBI: profile insights (metros and Marketplace markets).
-   Computes, from the published scores already in the page, a short written summary,
-   strongest and weakest indicators, a peer comparison, Inc. 5000 and private equity notes,
-   and a metro-versus-market ranking comparison. Adds the section to each profile and
-   supplies the same content to the profile PDF. Does not change any score, rank or value. */
+/* Accel Analysis CBI: concise, visual profile insights for metro and market profiles.
+   Computes, from the published 2027.1 scores already in the page, a brief executive snapshot,
+   visual strongest/weakest indicator bars, visual regional context (metros), characteristic-based
+   peer comparisons, and compact metro/market overlap cards.
+   Does not alter any published 2027.1 score or rank. */
 (function () {
   "use strict";
 
-  const isNum = v => v !== null && v !== undefined && Number.isFinite(v);
-  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const fmt1 = v => v.toFixed(1);
-  const listJoin = arr => arr.length <= 1 ? (arr[0] || "") : arr.length === 2 ? arr[0] + " and " + arr[1] : arr.slice(0, -1).join(", ") + ", and " + arr[arr.length - 1];
-  const PILLAR_FULL = { foundations: "Economic Foundations", agents: "Economic Agents", outcomes: "Desired Outcomes" };
   const PILLAR_KEYS = ["foundations", "agents", "outcomes"];
-  const MARKET_MISSING_ALL = ["F03", "F10", "A07", "O05", "O06", "O09"];
-  const MEANINGFUL_PP = 10; // national-standing gap (percentile points) treated as meaningful
+  const PILLAR_FULL = { foundations: "Economic Foundations", agents: "Economic Agents", outcomes: "Desired Outcomes" };
+  const PILLAR_SHORT = { foundations: "Foundations", agents: "Agents", outcomes: "Outcomes" };
+  const MARKET_MISSING_ALL = ["F04", "F06", "F09", "A04", "A11", "O09"];
 
-  const regionPhrase = r => r === "Territory" ? "the territories" : "the " + r;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isNum = v => typeof v === "number" && Number.isFinite(v);
+  const fmt1 = v => isNum(v) ? v.toFixed(1) : "—";
+  const fmtDelta = d => (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1);
+  const regionPhrase = r => r === "Territory" ? "U.S. Territories" : "the " + r;
+
   function fmtVal(v, fmt) {
-    if (fmt === "pct1") return (v * 100).toFixed(1) + "%";
-    if (fmt === "pct2") return (v * 100).toFixed(2) + "%";
-    if (fmt === "curr0") return "$" + Math.round(v).toLocaleString("en-US");
-    if (fmt === "k1") return "$" + v.toFixed(1) + "K";
-    if (fmt === "num0") return Math.round(v).toLocaleString("en-US");
-    if (fmt === "num1") return v.toFixed(1);
-    if (fmt === "num2") return v.toFixed(2);
-    if (fmt === "num3") return v.toFixed(3);
-    return String(v);
+    if (!isNum(v)) return "Missing";
+    if (typeof formatIndicatorValue === "function") return formatIndicatorValue(v, fmt);
+    return fmt1(v);
   }
   function pctile(arr, p) {
-    if (!arr.length) return 0;
-    const s = [...arr].sort((a, b) => a - b);
-    const idx = (s.length - 1) * p, lo = Math.floor(idx), hi = Math.ceil(idx);
-    return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (idx - lo);
+    const s = arr.slice().sort((a, b) => a - b);
+    const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+    return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (i - lo);
+  }
+  function medianOf(arr) {
+    const v = arr.filter(isNum);
+    return v.length ? pctile(v, 0.5) : null;
   }
 
-  // ---------- cohort cache (one per perspective) ----------
-  let cache = { key: null };
+  // ---------- cohort stats (cached per perspective) ----------
+  const cache = {};
   function cohort() {
     const market = typeof isMarketView === "function" && isMarketView();
-    const key = (market ? "market" : "metro") + ":" + MODEL.length;
-    if (cache.key === key) return cache;
-    const N = METRO_NAMES.length, useW = N >= 25;
-    const inds = INDICATORS_36.map((ind) => {
-      const vals = ind.vals;
-      const present = vals.filter(isNum);
-      let scaled = vals.map(() => null), lo = 0, hi = 1;
-      if (present.length) {
-        lo = useW ? pctile(present, 0.05) : Math.min(...present);
-        hi = useW ? pctile(present, 0.95) : Math.max(...present);
-        const span = hi - lo || 1;
-        scaled = vals.map(v => { if (!isNum(v)) return null; const c = Math.max(lo, Math.min(hi, v)); const n = (c - lo) / span; return 10 + (ind.pol === 1 ? n : 1 - n) * 90; });
-      }
-      const ranks = vals.map(v => !isNum(v) ? null : 1 + present.filter(x => ind.pol === 1 ? x > v : x < v).length);
-      const tieCount = {};
-      ranks.forEach(r => { if (r !== null) tieCount[r] = (tieCount[r] || 0) + 1; });
-      return { id: ind.id, name: ind.name, pol: ind.pol, fmt: ind.fmt, pillar: ind.pillar, subcat: ind.subcat, vals, scaled, ranks, n: present.length, tieCount, lo, hi };
-    });
+    const key = market ? "market" : "metro";
+    if (cache[key] && cache[key].model === MODEL) return cache[key];
+    const n = METRO_NAMES.length;
     const idxOf = {};
-    METRO_NAMES.forEach((n, i) => { idxOf[n] = i; });
-    cache = { key, market, inds, idxOf, scored: MODEL.filter(m => m.cbi !== null).length };
-    return cache;
+    for (let j = 0; j < n; j++) idxOf[METRO_NAMES[j]] = j;
+    const scoredList = MODEL.filter(x => x.cbi !== null);
+    const scored = scoredList.length;
+    const natMedians = {
+      cbi: medianOf(scoredList.map(x => x.cbi)),
+      foundations: medianOf(scoredList.map(x => x.foundations)),
+      agents: medianOf(scoredList.map(x => x.agents)),
+      outcomes: medianOf(scoredList.map(x => x.outcomes))
+    };
+    const regMedians = {};
+    ["Northeast", "Midwest", "South", "West", "Territory"].forEach(reg => {
+      const list = scoredList.filter(x => x.region === reg);
+      if (list.length) {
+        regMedians[reg] = {
+          cbi: medianOf(list.map(x => x.cbi)),
+          foundations: medianOf(list.map(x => x.foundations)),
+          agents: medianOf(list.map(x => x.agents)),
+          outcomes: medianOf(list.map(x => x.outcomes))
+        };
+      }
+    });
+    const inds = INDICATORS_36.map(ind => {
+      const vals = ind.vals;
+      const present = [];
+      for (let j = 0; j < n; j++) if (isNum(vals[j])) present.push(vals[j]);
+      let p05 = null, p95 = null;
+      if (present.length >= 2) { p05 = pctile(present, 0.05); p95 = pctile(present, 0.95); }
+      const scaled = new Array(n).fill(null);
+      const ranks = new Array(n).fill(null);
+      const span = (p05 !== null && p95 !== null) ? (p95 - p05) : 0;
+      for (let j = 0; j < n; j++) {
+        const v = vals[j];
+        if (!isNum(v)) continue;
+        if (present.length >= 2) {
+          if (span === 0) scaled[j] = 55;
+          else {
+            const c = Math.max(p05, Math.min(p95, v));
+            scaled[j] = ind.pol === 1 ? 10 + 90 * ((c - p05) / span) : 10 + 90 * ((p95 - c) / span);
+          }
+        }
+        let better = 0;
+        for (let k = 0; k < present.length; k++) if (ind.pol === 1 ? present[k] > v : present[k] < v) better++;
+        ranks[j] = 1 + better;
+      }
+      return { id: ind.id, name: ind.name, pillar: ind.pillar, subcat: ind.subcat, pol: ind.pol, fmt: ind.fmt, vals, scaled, ranks, n: present.length, p05, p95 };
+    });
+    cache[key] = { market, model: MODEL, scored, idxOf, inds, natMedians, regMedians };
+    return cache[key];
   }
 
-  // Other perspective's model, computed once with the same scoring method.
+  // ---------- other cohort (metro <-> market comparison) ----------
   const otherCache = {};
   function otherCohort(wantMarket) {
-    const k = wantMarket ? "market" : "metro";
-    if (otherCache[k]) return otherCache[k];
-    let areas;
-    if (wantMarket) {
-      areas = MARKET_DATA.markets.map(m => ({ key: m.id, name: m.name, region: m.region, pop: m.pop, type: m.type, metros: m.metros || [], vals: m.vals }));
-    } else {
-      areas = REAL_DATA.metros.map(m => ({ key: m.cbsa, name: m.name, region: m.region, pop: m.pop, states: m.states || [], vals: m.vals }));
-    }
-    const N = areas.length, useW = N >= 25;
-    const scaled = INDICATORS_36.map((ind, i) => {
-      const vals = areas.map(a => a.vals[i]);
-      const present = vals.filter(isNum);
-      if (!present.length) return vals.map(() => null);
-      const lo = useW ? pctile(present, 0.05) : Math.min(...present);
-      const hi = useW ? pctile(present, 0.95) : Math.max(...present);
-      const span = hi - lo || 1;
-      return vals.map(v => { if (!isNum(v)) return null; const c = Math.max(lo, Math.min(hi, v)); const n = (c - lo) / span; return 10 + (ind.pol === 1 ? n : 1 - n) * 90; });
-    });
-    const ranks = INDICATORS_36.map((ind, i) => {
-      const vals = areas.map(a => a.vals[i]);
-      const present = vals.filter(isNum);
-      return { r: vals.map(v => !isNum(v) ? null : 1 + present.filter(x => ind.pol === 1 ? x > v : x < v).length), n: present.length };
-    });
-    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    const rows = areas.map((a, j) => {
-      const sub = {};
-      SUBCAT_ORDER.forEach(sc => { const got = INDICATORS_36.map((ind, i) => ind.subcat === sc ? scaled[i][j] : undefined).filter(x => x !== undefined && x !== null); const av = mean(got); sub[sc] = av === null ? null : Number(av.toFixed(1)); });
-      const pil = ks => mean(ks.map(x => sub[x]).filter(x => x !== null));
-      const f = pil([SC.TAX, SC.INF, SC.LIV]), g = pil([SC.HC, SC.PRD, SC.INN]), o = pil([SC.GRW, SC.AFF, SC.INC]);
-      const un = [f, g, o].some(x => x === null || !Number.isFinite(x));
-      const cbi = un ? null : Number((Math.pow(Math.max(1, f), 1 / 3) * Math.pow(Math.max(1, g), 1 / 3) * Math.pow(Math.max(1, o), 1 / 3)).toFixed(1));
-      return Object.assign({}, a, { idx: j, foundations: f === null ? null : Number(f.toFixed(1)), agents: g === null ? null : Number(g.toFixed(1)), outcomes: o === null ? null : Number(o.toFixed(1)), cbi });
-    });
-    rows.forEach(r => { r.nationalRank = r.cbi === null ? null : 1 + rows.filter(x => x.cbi !== null && x.cbi > r.cbi).length; });
-    rows.forEach(r => { const l = rows.filter(x => x.region === r.region); r.regionalRank = r.cbi === null ? null : 1 + l.filter(x => x.cbi !== null && x.cbi > r.cbi).length; });
+    const key = wantMarket ? "market" : "metro";
+    if (otherCache[key]) return otherCache[key];
+    const src = wantMarket ? MARKET_DATA : REAL_DATA;
+    const list = wantMarket ? src.markets : src.metros;
     const byKey = {};
-    rows.forEach(r => { byKey[r.key] = r; });
-    otherCache[k] = { rows, byKey, scaled, ranks, scored: rows.filter(r => r.cbi !== null).length, market: wantMarket };
-    return otherCache[k];
+    const scoredList = [];
+    for (let j = 0; j < list.length; j++) {
+      const x = list[j];
+      const rec = {
+        idx: j,
+        key: wantMarket ? x.id : x.cbsa,
+        name: x.name,
+        region: x.region,
+        type: x.type || null,
+        states: x.states || [],
+        metros: x.metros || [],
+        cbi: x.cbi,
+        foundations: x.foundations,
+        agents: x.agents,
+        outcomes: x.outcomes,
+        nationalRank: null
+      };
+      byKey[rec.key] = rec;
+      if (isNum(rec.cbi)) scoredList.push(rec);
+    }
+    scoredList.sort((a, b) => b.cbi - a.cbi);
+    for (let i = 0; i < scoredList.length; i++) {
+      scoredList[i].nationalRank = (i > 0 && scoredList[i].cbi === scoredList[i - 1].cbi) ? scoredList[i - 1].nationalRank : (i + 1);
+    }
+    otherCache[key] = { market: wantMarket, scored: scoredList.length, byKey };
+    return otherCache[key];
   }
 
-  // ---------- helpers ----------
-  function standing(rank, n) { return (rank - 1) / (n - 1); } // 0 = best
   function natTied(m) { return MODEL.filter(x => x.cbi !== null && x.nationalRank === m.nationalRank).length; }
-  function regTied(m) { return MODEL.filter(x => x.cbi !== null && x.region === m.region && x.regionalRank === m.regionalRank).length; }
   function regionSize(region) { return MODEL.filter(x => x.cbi !== null && x.region === region).length; }
   function availCount(c, j) { return c.inds.filter(ind => isNum(ind.vals[j])).length; }
-  function ordinalBand(rank, n) {
-    const p = rank / n;
-    if (p <= 0.10) return "top10";
-    if (p <= 0.25) return "top25";
-    if (p <= 0.50) return "upper";
-    if (p <= 0.75) return "lower";
-    return "bottom";
+  function bandLabel(rank, n) {
+    if (rank === null || !n) return "Not scored";
+    if (rank === 1) return "#1 nationally";
+    const p = (rank - 1) / Math.max(1, n - 1);
+    if (p <= 0.10) return "Top 10% nationally";
+    if (p <= 0.25) return "Top 25% nationally";
+    if (p <= 0.50) return "Upper half nationally";
+    if (p <= 0.75) return "Lower half nationally";
+    return "Bottom 25% nationally";
   }
 
-  // ---------- summary ----------
-  function summaryText(m, c, j) {
+  // ---------- concise executive snapshot ----------
+  function snapshotData(m, c, j) {
     const plural = c.market ? "markets" : "metros";
     const avail = availCount(c, j);
-    const out = [];
     if (m.cbi === null) {
-      out.push(`${m.name} is not scored in this edition: data are missing for one or more pillars, so no composite score or rank is published. It has values for ${avail} of 36 indicators.`);
-      return out;
+      return {
+        badge: "Not scored",
+        takeaway: `${m.name} is not scored in 2027.1 because pillar data are incomplete (${avail} of 36 indicators published).`,
+        pillars: [],
+        coverageNote: ""
+      };
     }
-    const nt = natTied(m), rt = regTied(m), rs = regionSize(m.region);
-    let s = `${m.name} ranks ${nt > 1 ? "tied at " : ""}#${m.nationalRank} of ${c.scored} scored ${plural} nationally, with a composite CBI of ${fmt1(m.cbi)}`;
-    s += `, and ${rt > 1 ? "tied at " : ""}#${m.regionalRank} of ${rs} in ${regionPhrase(m.region)}.`;
-    out.push(s);
-    const band = ordinalBand(m.nationalRank, c.scored);
-    let bandText;
-    if (m.nationalRank === 1 && nt === 1) bandText = `That places it first among all scored ${plural}.`;
-    else bandText = { top10: `That places it in the top 10% of scored ${plural}.`, top25: `That places it in the top quarter of scored ${plural}.`, upper: `That places it in the upper half of scored ${plural}.`, lower: `That places it in the lower half of scored ${plural}.`, bottom: `That places it in the bottom quarter of scored ${plural}.` }[band];
-    const pil = PILLAR_KEYS.map(k => ({ k, v: m[k] })).filter(p => isNum(p.v));
-    let ps = "";
-    if (pil.length === 3) {
-      const sorted = pil.slice().sort((a, b) => b.v - a.v);
-      const best = pil.filter(p => p.v === sorted[0].v), worst = pil.filter(p => p.v === sorted[2].v);
-      if (sorted[0].v === sorted[2].v) ps = ` Its three pillar scores are equal, at ${fmt1(sorted[0].v)}.`;
-      else {
-        const bTxt = best.length > 1 ? `${listJoin(best.map(p => PILLAR_FULL[p.k]))} are tied as its highest pillar scores, at ${fmt1(best[0].v)}` : `${PILLAR_FULL[best[0].k]} is its highest pillar score, at ${fmt1(best[0].v)}`;
-        const wTxt = worst.length > 1 ? `${listJoin(worst.map(p => PILLAR_FULL[p.k]))} are tied as its lowest, at ${fmt1(worst[0].v)}` : `${PILLAR_FULL[worst[0].k]} is its lowest, at ${fmt1(worst[0].v)}`;
-        ps = ` ${bTxt}; ${wTxt}.`;
-      }
+    const nt = natTied(m), rs = regionSize(m.region);
+    const band = bandLabel(m.nationalRank, c.scored);
+    const pil = PILLAR_KEYS.map(k => ({
+      key: k,
+      label: PILLAR_FULL[k],
+      short: PILLAR_SHORT[k],
+      value: m[k],
+      natMed: c.natMedians[k],
+      regMed: c.regMedians[m.region] ? c.regMedians[m.region][k] : null
+    })).filter(p => isNum(p.value));
+    const sorted = pil.slice().sort((a, b) => b.value - a.value);
+    const lead = sorted[0], lag = sorted[sorted.length - 1];
+    let takeaway = `Ranks ${nt > 1 ? "tied at " : ""}#${m.nationalRank} of ${c.scored} ${plural} (#${m.regionalRank} of ${rs} in ${regionPhrase(m.region)})`;
+    if (lead && lag && lead.key !== lag.key) {
+      takeaway += `, led by ${lead.label} (${fmt1(lead.value)}) with the most room to gain in ${lag.label} (${fmt1(lag.value)}).`;
+    } else {
+      takeaway += ` with a composite CBI of ${fmt1(m.cbi)}.`;
     }
-    out.push(bandText + ps);
-    if (c.market) {
-      const extra = c.inds.filter(ind => !MARKET_MISSING_ALL.includes(ind.id) && ind.n > 0 && !isNum(ind.vals[j]));
-      let cov = `This market has values for ${avail} of 36 indicators. Six indicators are not available for any market, and missing indicators are never counted as strengths or weaknesses.`;
-      if (extra.length) cov += ` This market is also missing ${listJoin(extra.map(e => e.name))}.`;
-      out.push(cov);
-    } else if (avail < 36) {
-      const miss = c.inds.filter(ind => !isNum(ind.vals[j]));
-      out.push(`This metro has values for ${avail} of 36 indicators; ${listJoin(miss.map(e => e.name))} ${miss.length === 1 ? "is" : "are"} missing and not counted as a strength or weakness.`);
-    }
-    return out;
+    const coverageNote = c.market
+      ? `${avail} of 36 indicators published for this market (missing indicators are excluded, never penalized).`
+      : (avail < 36 ? `${avail} of 36 indicators published (missing indicators are excluded, never penalized).` : "");
+    return { badge: band, takeaway, pillars: pil, coverageNote };
   }
 
   // ---------- strongest / weakest ----------
@@ -171,24 +184,22 @@
     const order = INDICATORS_36.map(x => x.id);
     const best = rows.slice().sort((a, b) => b.s - a.s || a.r - b.r || order.indexOf(a.ind.id) - order.indexOf(b.ind.id));
     const worst = rows.slice().sort((a, b) => a.s - b.s || b.r - a.r || order.indexOf(a.ind.id) - order.indexOf(b.ind.id));
-    const take = (arr) => {
-      const out = arr.slice(0, 3);
-      for (let k = 3; k < arr.length && out.length < 5; k++) { const t = arr[2]; if (arr[k].s === t.s && arr[k].r === t.r) out.push(arr[k]); else break; }
-      return out;
-    };
-    let s = take(best), w = take(worst);
-    const sIds = new Set(s.map(x => x.ind.id));
-    w = w.filter(x => !sIds.has(x.ind.id));
+    let s = best.slice(0, 3);
+    let w = worst.slice(0, 3);
+    const ids = new Set(s.map(x => x.ind.id));
+    w = w.filter(x => !ids.has(x.ind.id));
     return { strongest: s, weakest: w };
   }
   function itemText(x) {
-    const tied = x.ind.tieCount[x.r] > 1;
-    return { name: x.ind.name, value: fmtVal(x.v, x.ind.fmt), rank: `Score ${x.s.toFixed(1)} of 100 \u00b7 ${tied ? "tied at " : ""}#${x.r} of ${x.ind.n}`, score: x.s };
+    return {
+      name: x.ind.name,
+      value: fmtVal(x.v, x.ind.fmt),
+      score: Math.round(x.s * 10) / 10,
+      rank: `#${x.r} / ${x.ind.n}`
+    };
   }
 
-  // ---------- peers ----------
-  // Peers: the three areas with the most similar population and characteristics (assets/peers.js; Methodology, section 7).
-  // Rank is not used, and peers may be in any Census region.
+  // ---------- characteristic-based peers ----------
   function choosePeers(m) {
     const c = cohort();
     const table = (window.CBI_PEERS || {})[c.market ? "market" : "metro"] || {};
@@ -197,234 +208,192 @@
     const peers = ids.map(id => MODEL.find(x => String(keyOf(x)) === String(id) && x.cbi !== null)).filter(Boolean).slice(0, 3).map(x => ({ m: x }));
     return { peers };
   }
+  function fmtPopShort(n) {
+    if (!isNum(n)) return "";
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (n >= 1e3) return Math.round(n / 1e3) + "K";
+    return String(Math.round(n));
+  }
+  function peerWhySummary(m, peers, c) {
+    const traitsMap = (window.CBI_PEER_TRAITS || {})[c.market ? "market" : "metro"] || {};
+    const keyOf = x => String(x.cbsa !== undefined ? x.cbsa : x.key);
+    const group = [m].concat(peers.map(p => p.m));
+    const ts = group.map(x => traitsMap[keyOf(x)]).filter(Boolean);
+    if (ts.length < 2) {
+      return `Matched on population, air connectivity, port and logistics activity, industry mix, and higher education — not rank.`;
+    }
+    const pops = ts.map(t => t[0]).filter(isNum);
+    const airs = ts.map(t => t[3]).filter(isNum);
+    const degs = ts.map(t => t[9]).filter(isNum);
+    const ports = ts.filter(t => isNum(t[1]) && t[1] > 0).length;
+    const parts = [];
+    if (pops.length) parts.push(`population ${fmtPopShort(Math.min(...pops))}–${fmtPopShort(Math.max(...pops))}`);
+    if (airs.length) parts.push(`${Math.round(Math.min(...airs))}–${Math.round(Math.max(...airs))} nonstop air routes`);
+    if (ports === ts.length) parts.push("active cargo port facilities");
+    else if (ports === 0) parts.push("no principal cargo port");
+    if (degs.length) parts.push(`${Math.round(Math.min(...degs) * 100)}%–${Math.round(Math.max(...degs) * 100)}% bachelor's+`);
+    return `Matched by shared structure (not rank): ${parts.join(" · ")}.`;
+  }
   function peersBlock(m, c) {
     const { peers } = choosePeers(m);
-    const plural = c.market ? "markets" : "metros";
-    const why = `Peers are the three ${plural} most similar to ${m.name} in population and characteristics: airport connectivity, port and logistics activity, industry mix, and education. Peers can be in any Census region, and rank is not used to choose them.`;
-    const head = [c.market ? "Market" : "Metro", "National rank", "Regional rank", "Composite CBI", "Foundations", "Agents", "Outcomes"];
-    const rowOf = (x, self) => ({ self, name: x.name, rr: x.regionalRank, cells: [x.name, "#" + x.nationalRank, "#" + x.regionalRank, fmt1(x.cbi), isNum(x.foundations) ? fmt1(x.foundations) : "Missing", isNum(x.agents) ? fmt1(x.agents) : "Missing", isNum(x.outcomes) ? fmt1(x.outcomes) : "Missing"] });
-    const rows = [rowOf(m, true)].concat(peers.map(p => rowOf(p.m, false))).sort((a, b) => (a.rr - b.rr) || a.name.localeCompare(b.name));
-    const notes = [];
-    for (const p of peers) {
-      const x = p.m;
-      const d = m.cbi - x.cbi;
-      const sameRegion = x.region === m.region;
-      const relTxt = sameRegion ? `also in the ${m.region}` : `in the ${x.region}`;
-      let s;
-      if (Math.abs(d) < 0.05) s = `${x.name} (${relTxt}) has the same composite CBI, ${fmt1(x.cbi)}.`;
-      else s = `${x.name} (${relTxt}) has a composite CBI of ${fmt1(x.cbi)}, ${fmt1(Math.abs(d))} points ${d > 0 ? "lower" : "higher"}.`;
-      const diffs = PILLAR_KEYS.filter(k => isNum(m[k]) && isNum(x[k])).map(k => ({ k, d: m[k] - x[k] }));
-      if (diffs.length) {
-        const lead = diffs.filter(z => z.d > 0.05).sort((a, b) => b.d - a.d)[0];
-        const lag = diffs.filter(z => z.d < -0.05).sort((a, b) => a.d - b.d)[0];
-        const parts = [];
-        if (lead) parts.push(`ahead on ${PILLAR_FULL[lead.k]} (${fmt1(m[lead.k])} vs ${fmt1(x[lead.k])})`);
-        if (lag) parts.push(`behind on ${PILLAR_FULL[lag.k]} (${fmt1(m[lag.k])} vs ${fmt1(x[lag.k])})`);
-        if (parts.length) s += ` ${m.name} is ${listJoin(parts)}.`;
-        else s += ` Their pillar scores are the same.`;
-      }
-      notes.push(s);
-    }
-    return { why, head, rows, notes, peers: peers.map(p => p.m.name) };
-  }
-
-  // ---------- Inc. 5000 and private equity ----------
-  function firmCount(c, j, pop) {
-    const ind = c.inds.find(x => x.id === "A11");
-    const v = ind.vals[j];
-    if (!isNum(v) || !isNum(pop)) return null;
-    return Math.round(v * pop / 1e6);
-  }
-  function incPeSentence(m, c, j) {
-    const plural = c.market ? "markets" : "metros";
-    const a11 = c.inds.find(x => x.id === "A11"), a10 = c.inds.find(x => x.id === "A10");
-    const parts = [];
-    const rk = ind => `${ind.tieCount[ind.ranks[j]] > 1 ? "tied at " : ""}#${ind.ranks[j]} of ${ind.n} ${plural} with a value`;
-    if (isNum(a11.vals[j])) {
-      const cnt = firmCount(c, j, m.meta.pop);
-      const cntTxt = cnt === null ? "" : ` (${cnt} ${cnt === 1 ? "company" : "companies"} on the 2026 list)`;
-      parts.push(`${fmtVal(a11.vals[j], a11.fmt)} Inc. 5000 firms per 1 million residents${cntTxt}, ${rk(a11)}`);
-    }
-    if (isNum(a10.vals[j])) parts.push(`${fmtVal(a10.vals[j], a10.fmt)} in Private Equity / Capita ($), ${rk(a10)}`);
-    const miss = [];
-    if (!isNum(a11.vals[j])) miss.push("Inc. 5000 firms per 1 million residents");
-    if (!isNum(a10.vals[j])) miss.push("Private Equity / Capita ($)");
-    let s = parts.length === 2 ? `${m.name} has ${parts[0]}; it has ${parts[1]}.` : parts.length ? `${m.name} has ${parts[0]}.` : "";
-    if (miss.length) s += `${s ? " " : ""}${listJoin(miss)} ${miss.length === 1 ? "is" : "are"} missing for ${m.name} and ${miss.length === 1 ? "is" : "are"} not counted as a strength or weakness.`;
-    return s;
-  }
-
-  function cbiWith(c, j, indId, newScaled) {
-    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    const sub = {};
-    SUBCAT_ORDER.forEach(sc => {
-      const got = c.inds.map(ind => ind.subcat === sc ? (ind.id === indId ? newScaled : ind.scaled[j]) : undefined).filter(x => x !== undefined && x !== null);
-      const av = mean(got); sub[sc] = av === null ? null : Number(av.toFixed(1));
-    });
-    const pil = ks => mean(ks.map(x => sub[x]).filter(x => x !== null));
-    const f = pil([SC.TAX, SC.INF, SC.LIV]), g = pil([SC.HC, SC.PRD, SC.INN]), o = pil([SC.GRW, SC.AFF, SC.INC]);
-    if ([f, g, o].some(x => x === null || !Number.isFinite(x))) return null;
-    return Number((Math.pow(Math.max(1, f), 1 / 3) * Math.pow(Math.max(1, g), 1 / 3) * Math.pow(Math.max(1, o), 1 / 3)).toFixed(1));
-  }
-  function scaledFor(ind, v) {
-    const span = ind.hi - ind.lo || 1;
-    const cl = Math.max(ind.lo, Math.min(ind.hi, v));
-    const n = (cl - ind.lo) / span;
-    return 10 + (ind.pol === 1 ? n : 1 - n) * 90;
-  }
-  function scarcityBlock(m, c, j) {
-    const plural = c.market ? "markets" : "metros";
-    const cnt = firmCount(c, j, m.meta.pop);
-    if (cnt === null || cnt > 2 || m.cbi === null) return null;
-    const a11 = c.inds.find(x => x.id === "A11");
-    const head = cnt === 0 ? `${m.name} has no companies on the 2026 Inc. 5000 list.` : `${m.name} has ${cnt === 1 ? "one company" : "two companies"} on the 2026 Inc. 5000 list.`;
-    const text = [head + ` Attracting more Inc. 5000 companies, or growing them locally, is one way ${m.name} could become more competitive.`];
-    const pop = m.meta.pop;
-    const scen = [];
-    for (const add of [1, 3]) {
-      const nv = (cnt + add) * 1e6 / pop;
-      const nc = cbiWith(c, j, "A11", scaledFor(a11, nv));
-      if (nc === null) continue;
-      const nr = 1 + MODEL.filter(x => x.cbi !== null && x.name !== m.name && x.cbi > nc).length;
-      scen.push({ add, nc, nr, capped: nv >= a11.hi });
-    }
-    if (scen.length) {
-      const desc = s => {
-        const dc = s.nc - m.cbi;
-        const move = s.nr < m.nationalRank ? `its national rank would move from #${m.nationalRank} to #${s.nr}` : `its national rank would stay #${m.nationalRank}`;
-        return `with ${s.add === 1 ? "one more" : "three more"} Inc. 5000 ${s.add === 1 ? "company" : "companies"}, its composite CBI would be ${fmt1(s.nc)} instead of ${fmt1(m.cbi)}${Math.abs(dc) < 0.05 ? " (no change at one decimal place)" : ""}, and ${move}${s.capped ? " (the rate would reach the top of the scoring range for this indicator)" : ""}`;
+    const why = peerWhySummary(m, peers, c);
+    const head = [c.market ? "Market" : "Metro", "Rank", "CBI", "vs. Area", "Foundations", "Agents", "Outcomes"];
+    const rowOf = (x, self) => {
+      const diff = (isNum(m.cbi) && isNum(x.cbi)) ? (x.cbi - m.cbi) : null;
+      return {
+        self,
+        name: x.name,
+        region: x.region,
+        rank: x.nationalRank,
+        cbi: x.cbi,
+        diff,
+        foundations: x.foundations,
+        agents: x.agents,
+        outcomes: x.outcomes,
+        cells: [
+          x.name,
+          "#" + x.nationalRank,
+          fmt1(x.cbi),
+          self ? "—" : (diff === null ? "—" : fmtDelta(diff)),
+          fmt1(x.foundations),
+          fmt1(x.agents),
+          fmt1(x.outcomes)
+        ]
       };
-      const use = scen.length === 2 && scen[1].nc === scen[0].nc && scen[1].nr === scen[0].nr ? [scen[0]] : scen;
-      text.push(`Illustration, not a forecast: if nothing else changed and every other ${plural.slice(0, -1)} kept its current scores, ${listJoin(use.map(desc))}.`);
-    }
-    return { count: cnt, text };
+    };
+    const rows = [rowOf(m, true)].concat(peers.map(p => rowOf(p.m, false))).sort((a, b) => (a.rank - b.rank) || a.name.localeCompare(b.name));
+    return { why, head, rows, peers: peers.map(p => p.m.name) };
   }
 
-  // ---------- metro vs market ----------
-  function typeWord(t) { return { metro: "metropolitan", micropolitan: "micropolitan", "rural/noncore": "rural" }[t] || t; }
-  function indicatorDrivers(curInds, jCur, oth, jOth) {
-    const diffs = [];
-    curInds.forEach((ind, i) => {
-      const rc = ind.ranks[jCur], ro = oth.ranks[i].r[jOth];
-      if (rc === null || ro === null || !ind.n || !oth.ranks[i].n) return;
-      const pc = (rc - 1) / Math.max(1, ind.n - 1), po = (ro - 1) / Math.max(1, oth.ranks[i].n - 1);
-      diffs.push({ name: ind.name, id: ind.id, d: po - pc, rc, nc: ind.n, ro, no: oth.ranks[i].n });
-    });
-    return diffs;
-  }
-  const metroNameByCbsa = cb => { const x = REAL_DATA.metros.find(y => y.cbsa === cb); return x ? x.name : null; };
-
-  // a = current area, b = overlapping area in the other perspective
-  function pairText(a, b, metroMultiState) {
-    const aNoun = a.market ? "market" : "metro", bNoun = b.market ? "market" : "metro";
-    const bPlural = b.market ? "markets" : "metros", aPlural = a.market ? "markets" : "metros";
-    if (b.rank === null) return `The overlapping ${bNoun}, ${b.name}, is not scored, so the rankings cannot be compared.`;
-    const pa = standing(a.rank, a.n), pb = standing(b.rank, b.n);
-    const gap = Math.round(Math.abs(pa - pb) * 100);
-    let s = `The ${b.name} ${bNoun} ranks #${b.rank} of ${b.n} ${bPlural} nationally (composite ${fmt1(b.cbi)}), while the ${a.name} ${aNoun} ranks #${a.rank} of ${a.n} ${aPlural} (composite ${fmt1(a.cbi)}).`;
-    const better = pb < pa ? b : a;
-    if (gap === 0) s += ` Their national standings are essentially the same, so the difference is small.`;
-    else s += ` On national standing, the ${better.name} ${better.market ? "market" : "metro"} sits about ${gap} percentile point${gap === 1 ? "" : "s"} higher, ${gap >= MEANINGFUL_PP ? "a meaningful difference" : "a small difference"}.`;
-    const facts = [];
-    if (b.market) {
-      const others = (b.metros || []).map(metroNameByCbsa).filter(n => n && n !== a.name);
-      if (others.length) facts.push(`the ${b.name} market also overlaps ${listJoin(others)}`);
-      if (metroMultiState) facts.push(`markets do not cross state lines, so this market covers only the part of the metro in its own state`);
-    } else {
-      if ((b.states || []).length > 1) facts.push(`the ${b.name} metro spans ${listJoin(b.states)}, while markets do not cross state lines`);
-      const mk = MARKET_DATA.markets.find(x => x.name === a.name);
-      const others = mk ? (mk.metros || []).map(metroNameByCbsa).filter(n => n && n !== b.name) : [];
-      if (others.length) facts.push(`the ${a.name} market also overlaps ${listJoin(others)}`);
-    }
-    if (facts.length) s += ` Boundary note: ${facts.join("; ")}.`;
-    const pd = PILLAR_KEYS.map((k, i) => ({ k, a: a.pil[i], b: b.pil[i] })).filter(x => isNum(x.a) && isNum(x.b)).map(x => Object.assign(x, { d: x.b - x.a }));
-    if (pd.length) {
-      const top = pd.slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
-      if (Math.abs(top.d) >= 0.05) s += ` The largest pillar difference is ${PILLAR_FULL[top.k]}: ${fmt1(top.a)} for the ${aNoun} and ${fmt1(top.b)} for the ${bNoun}.`;
-      else s += ` The pillar scores are the same in both.`;
-    }
-    const dd = indicatorDrivers(a.inds, a.j, b.oth, b.j);
-    const higher = dd.filter(x => x.d < -0.10).sort((x, y) => x.d - y.d).slice(0, 2);
-    const lower = dd.filter(x => x.d > 0.10).sort((x, y) => y.d - x.d).slice(0, 2);
-    const fmtD = x => `${x.name} (${aNoun} #${x.rc} of ${x.nc}, ${bNoun} #${x.ro} of ${x.no})`;
-    if (higher.length) s += ` The ${bNoun} has a better national standing on ${listJoin(higher.map(fmtD))}.`;
-    if (lower.length) s += ` The ${bNoun} has a weaker national standing on ${listJoin(lower.map(fmtD))}.`;
-    return s;
-  }
-
-  const COVERAGE = "The Markets give full coverage of U.S. territory: every U.S. county and county equivalent belongs to exactly one Market, including places outside the 387 metros.";
-  function withCoverage(out) { out.paras.push(COVERAGE); return out; }
-  function crossBlockRaw(m, c, j) {
-    const out = { title: c.market ? "Market and Metro Rankings Compared" : "Metro and Marketplace Market Rankings Compared", paras: [] };
+  // ---------- compact metro <-> market comparison ----------
+  function crossBlock(m, c) {
+    const out = {
+      title: c.market ? "Metro Perspective Comparison" : "Marketplace Market Comparison",
+      subtitle: c.market ? "Overlapping U.S. metropolitan areas" : "Overlapping Accel Marketplace markets",
+      self: { name: m.name, rank: m.nationalRank, scored: c.scored, cbi: m.cbi, kind: c.market ? "Market" : "Metro" },
+      links: [],
+      note: ""
+    };
     if (!c.market) {
       const oth = otherCohort(true);
       const links = (MARKET_DATA.metroToMarkets[m.cbsa] || []).map(([id]) => oth.byKey[id]).filter(Boolean);
-      if (!links.length) { out.paras.push(`No overlapping Marketplace market is recorded for ${m.name}.`); return out; }
+      links.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
+      out.links = links.map(k => ({ name: k.name, rank: k.nationalRank, scored: oth.scored, cbi: k.cbi, targetMarket: true }));
       const states = m.meta.states || [];
-      const multiState = states.length > 1;
-      if (m.cbi === null) { out.paras.push(`${m.name} is not scored, so its ranking cannot be compared with its overlapping markets.`); return out; }
-      if (multiState && links.length > 1) out.paras.push(`${m.name} spans ${states.length} states (${listJoin(states)}). Marketplace markets do not cross state lines, so the metro overlaps ${links.length} markets.`);
-      else if (links.length > 1) out.paras.push(`${m.name} overlaps ${links.length} Marketplace markets.`);
-      const sorted = links.slice().sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
-      for (const k of sorted) {
-        out.paras.push(pairText(
-          { name: m.name, rank: m.nationalRank, n: c.scored, cbi: m.cbi, pil: PILLAR_KEYS.map(x => m[x]), inds: c.inds, j, market: false },
-          { name: k.name, rank: k.nationalRank, n: oth.scored, cbi: k.cbi, pil: PILLAR_KEYS.map(x => k[x]), oth, j: k.idx, market: true, type: k.type, metros: k.metros, region: k.region }, multiState));
-      }
+      if (!links.length) out.note = "No overlapping Marketplace market is recorded for this metro.";
+      else if (states.length > 1 && links.length > 1) out.note = `Spans ${states.length} states (${states.join(", ")}); Marketplace markets do not cross state lines.`;
+      else out.note = "Marketplace markets cover every U.S. county, including areas outside the 387 metros.";
       return out;
     }
     const oth = otherCohort(false);
     const metros = (m.meta.metros || []).map(cb => oth.byKey[cb]).filter(Boolean);
+    metros.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
+    out.links = metros.map(mm => ({ name: mm.name, rank: mm.nationalRank, scored: oth.scored, cbi: mm.cbi, targetMarket: false }));
     if (!metros.length) {
-      const tw = typeWord(m.meta.type);
-      out.paras.push(`${m.name} does not overlap any of the 387 metros${m.region === "Territory" ? "; it is a territory market outside the metropolitan cohort" : (tw === "micropolitan" || tw === "rural" ? `; it is a ${tw} area outside the metropolitan cohort` : "")}. There is no metro ranking to compare it with, which is why the market perspective matters for areas like this.`);
-      return out;
-    }
-    if (m.cbi === null) { out.paras.push(`${m.name} is not scored, so its ranking cannot be compared with its overlapping metros.`); return out; }
-    if (metros.length > 1) out.paras.push(`The ${m.name} market overlaps ${metros.length} metros: ${listJoin(metros.map(x => x.name))}.`);
-    for (const mm of metros.slice().sort((a, b) => a.nationalRank - b.nationalRank)) {
-      out.paras.push(pairText(
-        { name: m.name, rank: m.nationalRank, n: c.scored, cbi: m.cbi, pil: PILLAR_KEYS.map(x => m[x]), inds: c.inds, j, market: true },
-        { name: mm.name, rank: mm.nationalRank, n: oth.scored, cbi: mm.cbi, pil: PILLAR_KEYS.map(x => mm[x]), oth, j: mm.idx, market: false, states: mm.states, region: mm.region }, false));
+      const tw = { metro: "metropolitan", micropolitan: "micropolitan", "rural/noncore": "rural" }[m.meta.type] || "";
+      out.note = m.region === "Territory"
+        ? "U.S. territory market outside the 387-metro cohort."
+        : `${tw ? tw.charAt(0).toUpperCase() + tw.slice(1) + " market" : "Market"} outside the 387 U.S. metros — scored exclusively through the Marketplace lens.`;
+    } else {
+      out.note = `Overlaps ${metros.length} U.S. metro${metros.length === 1 ? "" : "s"} in the primary 387-metro ranking.`;
     }
     return out;
   }
 
-  function crossBlock(m, c, j) { return withCoverage(crossBlockRaw(m, c, j)); }
-
-  // ---------- regional insight (metros only) ----------
-  // One text per U.S. Census Region, shared by every metro report in that region. Each statement
-  // compares the region's median metro score with the median across all 387 metros, using the
-  // index's 10-100 indicator scale (a higher score is always better) and the published
-  // sub-category and pillar scores.
-  const REGIONAL_INSIGHTS = {
-    "Northeast": [
-      "The Northeast includes 49 of the 387 scored metros, and its median national rank is 204. Its median pillar scores are 54.8 for Economic Foundations, 47.7 for Economic Agents, and 53.0 for Desired Outcomes, compared with 60.3, 44.0, and 51.4 across all metros.",
-      "The region's clearest strength is Livability & Safety, where its median sub-category score is 71.7, against 62.7 nationally. Within it, the Northeast has the best regional median on the violent crime rate (91.2, against 69.8), on the share of days with good air quality (77.4, against 65.7), and on healthcare practitioners per 1,000 residents (67.7, against 51.7). Human Capital is also strong, at 62.1 against 54.6: the prime-age labor force rate scores 75.0 against 60.4, and the share of young adults aged 25 to 34 with a bachelor's degree or higher scores 58.8 against 44.6. In Desired Outcomes, Economic Inclusion stands at 70.3 against 61.0, led by adult health insurance coverage at 90.9 against 71.0, and Affluence & Income stands at 53.5 against 44.6, with median household income at 59.5 against 42.5.",
-      "The region's main weakness is Economic Foundations, and within it Business Tax & Cost, with a median of 40.4 against 75.3 nationally. The state tax competitiveness rank scores 18.0 against 58.0, and the state and local tax burden scores 36.1 against 78.1. Growth & Momentum is the other clear weakness, at 33.4 against 42.9: 5-year employment growth scores 30.0 against 49.1, and 5-year real GDP growth scores 25.2 against 44.3. Within Entrepreneurship & Innovation, which is close to the national median overall at 31.9 against 30.7, the new firm entry rate is weaker, at 27.2 against 47.3, while Inc. 5000 firms per million residents are stronger, at 41.8 against 31.2."
-    ],
-    "Midwest": [
-      "The Midwest includes 94 of the 387 scored metros and has the best median national rank of the four Census Regions, 141. No Midwest metro is among the 25 lowest-ranked metros nationally. Its median pillar scores are 64.2 for Economic Foundations, 48.1 for Economic Agents, and 51.3 for Desired Outcomes, compared with 60.3, 44.0, and 51.4 across all metros.",
-      "Economic Foundations is the region's strongest pillar relative to the nation. Within Business Tax & Cost, regional price parity scores 77.3 against 69.1 nationally, and the state tax competitiveness rank scores 68.0 against 58.0. Infrastructure & Mobility stands at 49.6 against 46.7, with mean commute time at 78.1 against 61.3, and Livability & Safety stands at 67.0 against 62.7, led by the housing cost-burdened share at 85.0 against 66.5. In Economic Agents, Human Capital stands at 64.0 against 54.6, with the prime-age labor force rate at 80.1 against 60.4 and the unemployment rate at 78.4 against 62.4, and Regional Productivity stands at 53.5 against 45.3, with the private industry share of GDP at 86.3 against 79.2. Economic Inclusion stands at 69.4 against 61.0, with the Gini inequality index at 65.5 against 54.3 and adult health insurance coverage at 85.0 against 71.0.",
-      "The region's main weakness is Growth & Momentum, at 35.7 against 42.9: 5-year population growth scores 30.1 against 39.4, net domestic migration scores 37.4 against 42.6, 5-year employment growth scores 35.8 against 49.1, and 5-year real GDP growth scores 36.3 against 44.3. Entrepreneurship & Innovation is slightly below the national median, at 28.8 against 30.7. Within it, the new firm entry rate scores 31.9 against 47.3 and Inc. 5000 firms per million residents score 26.0 against 31.2, while utility patents per 10,000 residents are stronger, at 28.2 against 20.4. Within Affluence & Income, which is close to the national median overall, 5-year private wage growth scores 40.8 against 48.2."
-    ],
-    "South": [
-      "The South includes 157 of the 387 scored metros, the most of the four Census Regions. Its median national rank is 231, and 14 of the 25 lowest-ranked metros nationally are in the South; 13 of those 14 are small metros. Its median pillar scores are 61.3 for Economic Foundations, 38.3 for Economic Agents, and 47.0 for Desired Outcomes, compared with 60.3, 44.0, and 51.4 across all metros.",
-      "The region's strengths are Business Tax & Cost and Growth & Momentum. Business Tax & Cost has a median of 81.4, against 75.3 nationally: the state and local tax burden scores 91.6 against 78.1, industrial and power costs score 93.6 against 89.8, and regional price parity scores 76.1 against 69.1. Growth & Momentum stands at 54.3 against 42.9, with 5-year employment growth at 59.9 against 49.1, 5-year population growth at 49.4 against 39.4, net domestic migration at 52.7 against 42.6, and 5-year real GDP growth at 52.0 against 44.3. Within Entrepreneurship & Innovation, the new firm entry rate is also above the national median, at 51.1 against 47.3.",
-      "Economic Agents is the region's weakest pillar, at 38.3 against 44.0. Human Capital stands at 46.6 against 54.6: the prime-age labor force rate scores 49.1 against 60.4, the share of adults 25 and older with a bachelor's degree or higher scores 35.0 against 43.8, and the share of young adults aged 25 to 34 with a bachelor's degree or higher scores 35.1 against 44.6. Regional Productivity stands at 42.1 against 45.3, with real GDP per capita at 34.4 against 41.1 and the STEM workforce share at 30.9 against 41.4, and within Entrepreneurship & Innovation, utility patents per 10,000 residents score 15.1 against 20.4. In Desired Outcomes, Affluence & Income stands at 35.6 against 44.6, with median household income at 31.2 against 42.5, and Economic Inclusion stands at 48.5 against 61.0, with adult health insurance coverage at 43.9 against 71.0. Infrastructure & Mobility is also below the national median, at 41.8 against 46.7, with the broadband subscription rate at 51.1 against 61.3. Results also differ by metro size: the South's 22 large metros have a median national rank of 72.5, while its 73 small metros have a median national rank of 289."
-    ],
-    "West": [
-      "The West includes 87 of the 387 scored metros, and its median national rank is 208. Its median pillar scores are 54.0 for Economic Foundations, 45.4 for Economic Agents, and 55.9 for Desired Outcomes, compared with 60.3, 44.0, and 51.4 across all metros. The region appears at both ends of the ranking: all 8 Western metros in the top 25 are outside California, while 9 of the 10 Western metros in the bottom 25 are in California. California's 25 metros have a median national rank of 324 and a median Economic Foundations score of 32.4, compared with 56.8 for the 62 Western metros outside California.",
-      "Desired Outcomes is the region's strongest pillar relative to the nation. Affluence & Income stands at 55.2 against 44.6 nationally, with median household income at 58.9 against 42.5 and 5-year private wage growth at 58.7 against 48.2. Growth & Momentum stands at 48.9 against 42.9, with 5-year employment growth at 62.3 against 49.1, and Economic Inclusion stands at 65.4 against 61.0, with the regional poverty rate at 73.4 against 64.7. Entrepreneurship & Innovation stands at 36.8 against 30.7, led by the new firm entry rate at 66.4 against 47.3. Within Infrastructure & Mobility, the broadband subscription rate scores 79.6 against 61.3.",
-      "Economic Foundations is the region's weakest pillar relative to the nation, at 54.0 against 60.3. Business Tax & Cost stands at 56.9 against 75.3, with regional price parity at 38.5 against 69.1 and the state tax competitiveness rank at 34.0 against 58.0. Livability & Safety stands at 52.2 against 62.7, with the housing cost-burdened share at 40.7 against 66.5 and healthcare practitioners per 1,000 residents at 41.0 against 51.7. These gaps are much wider in California, whose median scores are 12.9 for Business Tax & Cost and 31.7 for Livability & Safety."
-    ]
+  // ---------- visual regional insight (metros only, structured data — show, don't tell) ----------
+  const REGIONAL_DATA = {
+    "Northeast": {
+      metros: 49,
+      medianRank: 204,
+      highlight: "Highest Livability & Safety in the U.S.",
+      pillars: [
+        { label: "Economic Foundations", reg: 54.8, nat: 60.3 },
+        { label: "Economic Agents", reg: 47.7, nat: 44.0 },
+        { label: "Desired Outcomes", reg: 53.0, nat: 51.4 }
+      ],
+      strengths: [
+        { label: "Livability & Safety", reg: 71.7, nat: 62.7 },
+        { label: "Economic Inclusion", reg: 70.3, nat: 61.0 },
+        { label: "Human Capital", reg: 62.1, nat: 54.6 },
+        { label: "Affluence & Income", reg: 53.5, nat: 44.6 }
+      ],
+      gaps: [
+        { label: "Business Tax & Cost", reg: 40.4, nat: 75.3 },
+        { label: "Growth & Momentum", reg: 33.4, nat: 42.9 },
+        { label: "New Firm Entry Rate", reg: 27.2, nat: 47.3 }
+      ]
+    },
+    "Midwest": {
+      metros: 94,
+      medianRank: 141,
+      highlight: "Best median rank in U.S. · 0 in bottom 25",
+      pillars: [
+        { label: "Economic Foundations", reg: 64.2, nat: 60.3 },
+        { label: "Economic Agents", reg: 48.1, nat: 44.0 },
+        { label: "Desired Outcomes", reg: 51.3, nat: 51.4 }
+      ],
+      strengths: [
+        { label: "Human Capital", reg: 64.0, nat: 54.6 },
+        { label: "Economic Inclusion", reg: 69.4, nat: 61.0 },
+        { label: "Regional Productivity", reg: 53.5, nat: 45.3 },
+        { label: "Housing Affordability", reg: 85.0, nat: 66.5 }
+      ],
+      gaps: [
+        { label: "Growth & Momentum", reg: 35.7, nat: 42.9 },
+        { label: "5-Yr Employment Growth", reg: 35.8, nat: 49.1 },
+        { label: "New Firm Entry Rate", reg: 31.9, nat: 47.3 }
+      ]
+    },
+    "South": {
+      metros: 157,
+      medianRank: 231,
+      highlight: "Large metros #72.5 vs. Small metros #289",
+      pillars: [
+        { label: "Economic Foundations", reg: 61.3, nat: 60.3 },
+        { label: "Economic Agents", reg: 38.3, nat: 44.0 },
+        { label: "Desired Outcomes", reg: 47.0, nat: 51.4 }
+      ],
+      strengths: [
+        { label: "Business Tax & Cost", reg: 81.4, nat: 75.3 },
+        { label: "Growth & Momentum", reg: 54.3, nat: 42.9 },
+        { label: "5-Yr Employment Growth", reg: 59.9, nat: 49.1 },
+        { label: "New Firm Entry Rate", reg: 51.1, nat: 47.3 }
+      ],
+      gaps: [
+        { label: "Economic Inclusion", reg: 48.5, nat: 61.0 },
+        { label: "Affluence & Income", reg: 35.6, nat: 44.6 },
+        { label: "Human Capital", reg: 46.6, nat: 54.6 },
+        { label: "Infrastructure & Mobility", reg: 41.8, nat: 46.7 }
+      ]
+    },
+    "West": {
+      metros: 87,
+      medianRank: 208,
+      highlight: "Non-CA Foundations 56.8 vs. CA 32.4",
+      pillars: [
+        { label: "Economic Foundations", reg: 54.0, nat: 60.3 },
+        { label: "Economic Agents", reg: 45.4, nat: 44.0 },
+        { label: "Desired Outcomes", reg: 55.9, nat: 51.4 }
+      ],
+      strengths: [
+        { label: "Affluence & Income", reg: 55.2, nat: 44.6 },
+        { label: "Growth & Momentum", reg: 48.9, nat: 42.9 },
+        { label: "Entrepreneurship & Innov.", reg: 36.8, nat: 30.7 },
+        { label: "Broadband Subscription", reg: 79.6, nat: 61.3 }
+      ],
+      gaps: [
+        { label: "Business Tax & Cost", reg: 56.9, nat: 75.3 },
+        { label: "Livability & Safety", reg: 52.2, nat: 62.7 },
+        { label: "Housing Affordability", reg: 40.7, nat: 66.5 }
+      ]
+    }
   };
-  const REGIONAL_NOTE = "Each figure is the median score of the metros in the region, compared with the median across all 387 metros, on the index's 10\u2013100 scale, where a higher score is better.";
+
   function regionalBlock(m, c) {
     if (c.market) return null;
-    const paras = REGIONAL_INSIGHTS[m.region];
-    if (!paras) return null;
-    return { title: "Regional Insight: " + m.region, region: m.region, paras: paras.slice(), note: REGIONAL_NOTE };
+    const d = REGIONAL_DATA[m.region];
+    if (!d) return null;
+    return Object.assign({ title: "Regional Insight: " + m.region, region: m.region }, d);
   }
 
   // ---------- assemble ----------
@@ -432,103 +401,274 @@
     const c = cohort();
     const j = c.idxOf[m.name];
     const rows = indicatorRows(c, j);
-    const res = { market: c.market, name: m.name, summary: summaryText(m, c, j), strongest: [], weakest: [], endsNote: "", incpe: "", scarcity: null, peers: null, cross: null };
-    const unit = c.market ? "market" : "metro";
+    const res = {
+      market: c.market,
+      name: m.name,
+      snapshot: snapshotData(m, c, j),
+      strongest: [],
+      weakest: [],
+      strongTitle: "Strongest Indicators",
+      weakTitle: "Lowest-Scoring Indicators",
+      available: null,
+      peers: m.cbi !== null ? peersBlock(m, c) : null,
+      cross: crossBlock(m, c),
+      regional: regionalBlock(m, c)
+    };
     if (rows.length >= 4) {
       const ends = pickEnds(rows);
       res.strongest = ends.strongest.map(itemText);
       res.weakest = ends.weakest.map(itemText);
-      res.strongTitle = Math.max(...ends.strongest.map(x => x.s)) >= 75 ? "Strongest indicators" : "Highest-scoring indicators";
-      res.weakTitle = Math.min(...ends.weakest.map(x => x.s)) <= 40 ? "Weakest indicators" : "Lowest-scoring indicators";
-      res.endsNote = `Chosen from the ${rows.length} indicators with a value for this ${unit}, using each indicator's score on the index's 10\u2013100 scale; ties are ordered by national rank. Missing indicators are excluded.`;
+      res.strongTitle = Math.max(...ends.strongest.map(x => x.s)) >= 75 ? "Strongest Indicators" : "Highest-Scoring Indicators";
+      res.weakTitle = Math.min(...ends.weakest.map(x => x.s)) <= 40 ? "Weakest Indicators" : "Lowest-Scoring Indicators";
     } else if (rows.length) {
-      res.endsNote = `Only ${rows.length} indicator${rows.length === 1 ? " has" : "s have"} a value for this ${unit}, too few to separate strongest and weakest indicators.`;
       res.available = rows.map(itemText);
-    } else {
-      res.endsNote = `No indicator has a value for this ${unit}.`;
     }
-    res.incpe = incPeSentence(m, c, j);
-    res.scarcity = scarcityBlock(m, c, j);
-    if (m.cbi !== null) res.peers = peersBlock(m, c);
-    res.cross = crossBlock(m, c, j);
-    res.regional = regionalBlock(m, c);
     return res;
   }
 
-  // ---------- render ----------
+  // ---------- render helpers ----------
   function linkBtn(market, name) {
     return `<button type="button" class="ins-link" onclick="openCrossLink('${market ? "market" : "metro"}', '${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')">${esc(name)}</button>`;
   }
+  function barPct(v) { return Math.max(4, Math.min(100, Number(v) || 0)).toFixed(1) + "%"; }
+  function renderCompareBarRow(label, val, refVal, accentClass) {
+    const diff = (isNum(val) && isNum(refVal)) ? (val - refVal) : null;
+    const deltaCls = diff === null ? "" : (diff >= 0.05 ? "pos" : (diff <= -0.05 ? "neg" : "flat"));
+    return `<div class="ins-bar-row">
+      <div class="ins-bar-head">
+        <span class="ins-bar-lbl">${esc(label)}</span>
+        <span class="ins-bar-nums">
+          <strong>${fmt1(val)}</strong>
+          ${isNum(refVal) ? `<span class="ins-bar-ref">vs ${fmt1(refVal)}</span>` : ""}
+          ${diff !== null ? `<span class="ins-delta ${deltaCls}">${fmtDelta(diff)}</span>` : ""}
+        </span>
+      </div>
+      <div class="ins-track" aria-hidden="true">
+        <div class="ins-fill ${accentClass || ""}" style="width:${barPct(val)}"></div>
+        ${isNum(refVal) ? `<div class="ins-marker" style="left:${barPct(refVal)}" title="National median: ${fmt1(refVal)}"></div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function renderEndItems(arr, tone) {
+    return `<ul class="ins-end-list">${arr.map(x => `<li>
+      <div class="ins-end-top">
+        <span class="ins-end-name">${esc(x.name)}</span>
+        <span class="ins-end-val">${esc(x.value)}</span>
+      </div>
+      <div class="ins-end-bar-wrap">
+        <div class="ins-track ins-track-sm" aria-hidden="true"><div class="ins-fill ${tone}" style="width:${barPct(x.score)}"></div></div>
+        <span class="ins-rank-pill">${esc(x.rank)}</span>
+      </div>
+    </li>`).join("")}</ul>`;
+  }
+
   function renderHtml(r) {
-    const items = arr => `<ul class="ins-list">${arr.map(x => `<li><span class="ins-ind">${esc(x.name)}</span><span class="ins-val">${esc(x.value)}</span><span class="ins-rank">${esc(x.rank)}</span></li>`).join("")}</ul>`;
-    let h = `<section class="bg-white border border-accel-border p-6" id="profileInsights" aria-labelledby="profileInsightsTitle">
-      <h2 id="profileInsightsTitle" class="font-serif text-xl font-bold text-accel-navy mb-3">Insights</h2>
-      <div class="ins-summary" data-ins="summary">${r.summary.map(s => `<p>${esc(s)}</p>`).join("")}</div>`;
+    const snap = r.snapshot;
+    let h = `<section class="bg-white border border-accel-border rounded-xl p-6 sm:p-7 space-y-7" id="profileInsights" aria-labelledby="profileInsightsTitle">`;
+
+    // 1. Executive Snapshot + Pillar Benchmark Bars
+    h += `<div class="ins-section" data-ins="summary">
+      <h2 id="profileInsightsTitle" class="font-serif text-2xl font-bold text-accel-navy">Performance Snapshot</h2>
+      <p class="ins-sub-label">${esc(snap.badge)} &middot; 2027.1 Published Index</p>
+      <p class="ins-takeaway">${esc(snap.takeaway)}</p>`;
+    if (snap.pillars.length) {
+      h += `<div class="ins-pillar-grid">${snap.pillars.map(p => renderCompareBarRow(p.label, p.value, p.natMed, "is-blue")).join("")}</div>
+        <p class="ins-legend-note"><span class="ins-leg-swatch"></span> Area score &nbsp;&middot;&nbsp; <span class="ins-leg-tick"></span> National median (10&ndash;100 scale)</p>`;
+    }
+    if (snap.coverageNote) h += `<p class="ins-note">${esc(snap.coverageNote)}</p>`;
+    h += `</div>`;
+
+    // 2. Strongest & Weakest Indicators (visual score bars)
     if (r.strongest.length || r.weakest.length) {
       h += `<div class="ins-ends">
-        <div data-ins="strongest"><h3 class="ins-h3">${esc(r.strongTitle)}</h3>${items(r.strongest)}</div>
-        <div data-ins="weakest"><h3 class="ins-h3">${esc(r.weakTitle)}</h3>${items(r.weakest)}</div>
+        <div class="ins-end-card is-strong" data-ins="strongest">
+          <h3 class="ins-h3">${esc(r.strongTitle)}</h3>
+          <p class="ins-sub-label-sm">Top indicators on 10&ndash;100 scale</p>
+          ${renderEndItems(r.strongest, "is-blue")}
+        </div>
+        <div class="ins-end-card is-weak" data-ins="weakest">
+          <h3 class="ins-h3">${esc(r.weakTitle)}</h3>
+          <p class="ins-sub-label-sm">Lowest indicators on 10&ndash;100 scale</p>
+          ${renderEndItems(r.weakest, "is-slate")}
+        </div>
       </div>`;
     } else if (r.available) {
-      h += `<div data-ins="available"><h3 class="ins-h3">Available indicators</h3>${items(r.available)}</div>`;
+      h += `<div class="ins-end-card" data-ins="available">
+        <h3 class="ins-h3">Available Indicators</h3>
+        <p class="ins-sub-label-sm">Published values on 10&ndash;100 scale</p>
+        ${renderEndItems(r.available, "is-blue")}
+      </div>`;
     }
-    h += `<p class="ins-note" data-ins="endsnote">${esc(r.endsNote)}</p>`;
+
+    // 3. Visual Regional Context (metros only — show, don't tell)
     if (r.regional) {
-      h += `<div class="ins-block ins-regional" data-ins="regional"><h3 class="ins-h3">${esc(r.regional.title)}</h3>${r.regional.paras.map(x => `<p>${esc(x)}</p>`).join("")}<p class="ins-note">${esc(r.regional.note)}</p></div>`;
+      const reg = r.regional;
+      h += `<div class="ins-block" data-ins="regional">
+        <h3 class="font-serif text-xl font-bold text-accel-navy">${esc(reg.title)}</h3>
+        <p class="ins-sub-label">Regional median vs. all 387 U.S. metros (10&ndash;100 scale)</p>
+        <div class="ins-kpi-strip">
+          <div class="ins-kpi"><span class="ins-kpi-val">${reg.metros}</span><span class="ins-kpi-lbl">Scored metros</span></div>
+          <div class="ins-kpi"><span class="ins-kpi-val">#${reg.medianRank}</span><span class="ins-kpi-lbl">Median national rank</span></div>
+          <div class="ins-kpi ins-kpi-wide"><span class="ins-kpi-val-sm">${esc(reg.highlight)}</span><span class="ins-kpi-lbl">Key regional pattern</span></div>
+        </div>
+        <div class="ins-reg-pillars">
+          ${reg.pillars.map(p => renderCompareBarRow(p.label, p.reg, p.nat, "is-navy")).join("")}
+        </div>
+        <div class="ins-reg-split">
+          <div class="ins-reg-col">
+            <h4 class="ins-h4">Regional Strengths</h4>
+            <p class="ins-sub-label-sm">Above national median</p>
+            ${reg.strengths.map(x => renderCompareBarRow(x.label, x.reg, x.nat, "is-blue")).join("")}
+          </div>
+          <div class="ins-reg-col">
+            <h4 class="ins-h4">Regional Gaps</h4>
+            <p class="ins-sub-label-sm">Below national median</p>
+            ${reg.gaps.map(x => renderCompareBarRow(x.label, x.reg, x.nat, "is-slate")).join("")}
+          </div>
+        </div>
+      </div>`;
     }
-    if (r.incpe || r.scarcity) {
-      h += `<div class="ins-block" data-ins="incpe"><h3 class="ins-h3">Inc. 5000 Firms and Private Equity</h3>`;
-      if (r.incpe) h += `<p>${esc(r.incpe)}</p>`;
-      if (r.scarcity) h += r.scarcity.text.map((t, i) => `<p class="${i ? "ins-illus" : "ins-scarce"}">${esc(t)}</p>`).join("");
-      h += `</div>`;
-    }
+
+    // 4. Peer Comparison (concise, visual)
     if (r.peers) {
       const p = r.peers;
-      h += `<div class="ins-block" data-ins="peers"><h3 class="ins-h3">Peer Comparison</h3><p class="ins-why">${esc(p.why)}</p>
+      h += `<div class="ins-block" data-ins="peers">
+        <h3 class="font-serif text-xl font-bold text-accel-navy">Peer Comparison</h3>
+        <p class="ins-sub-label">Characteristic peers &middot; Matched by structure, not rank</p>
+        <p class="ins-why">${esc(p.why)}</p>
         <div class="ins-tablewrap"><table class="ins-table"><thead><tr>${p.head.map((x, i) => `<th scope="col" class="${i ? "num" : ""}">${esc(x)}</th>`).join("")}</tr></thead><tbody>
-        ${p.rows.map(row => `<tr class="${row.self ? "self" : ""}">${row.cells.map((x, i) => i === 0 ? `<th scope="row">${row.self ? esc(x) : linkBtn(r.market, x)}</th>` : `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}
+        ${p.rows.map(row => {
+          const dCls = row.self || row.diff === null ? "" : (row.diff >= 0.05 ? "pos" : (row.diff <= -0.05 ? "neg" : "flat"));
+          return `<tr class="${row.self ? "self" : ""}">
+            <th scope="row">${row.self ? esc(row.name) : linkBtn(r.market, row.name)}</th>
+            <td class="num">#${row.rank}</td>
+            <td class="num">
+              <div class="ins-cell-bar"><span>${fmt1(row.cbi)}</span><span class="ins-mini-track" aria-hidden="true"><span class="ins-mini-fill ${row.self ? "is-blue" : "is-slate"}" style="width:${barPct(row.cbi)}"></span></span></div>
+            </td>
+            <td class="num">${row.self ? "—" : `<span class="ins-delta ${dCls}">${fmtDelta(row.diff)}</span>`}</td>
+            <td class="num">${fmt1(row.foundations)}</td>
+            <td class="num">${fmt1(row.agents)}</td>
+            <td class="num">${fmt1(row.outcomes)}</td>
+          </tr>`;
+        }).join("")}
         </tbody></table></div>
-        ${p.notes.map(n => `<p>${esc(n)}</p>`).join("")}</div>`;
+      </div>`;
     }
+
+    // 5. Metro <-> Marketplace Market Comparison (compact cards)
     if (r.cross) {
-      h += `<div class="ins-block" data-ins="cross"><h3 class="ins-h3">${esc(r.cross.title)}</h3>${r.cross.paras.map(x => `<p>${esc(x)}</p>`).join("")}</div>`;
+      const cr = r.cross;
+      h += `<div class="ins-block" data-ins="cross">
+        <h3 class="font-serif text-xl font-bold text-accel-navy">${esc(cr.title)}</h3>
+        <p class="ins-sub-label">${esc(cr.subtitle)}</p>`;
+      if (cr.links.length) {
+        h += `<div class="ins-cross-grid">
+          <div class="ins-cross-card is-self">
+            <div class="ins-cross-name">${esc(cr.self.name)}</div>
+            <div class="ins-cross-kicker">This ${esc(cr.self.kind)}</div>
+            <div class="ins-cross-metrics"><strong>${fmt1(cr.self.cbi)}</strong><span>${cr.self.rank ? "#" + cr.self.rank + " of " + cr.self.scored : "Not scored"}</span></div>
+            ${isNum(cr.self.cbi) ? `<div class="ins-track ins-track-sm" aria-hidden="true"><div class="ins-fill is-blue" style="width:${barPct(cr.self.cbi)}"></div></div>` : ""}
+          </div>
+          ${cr.links.map(lk => `<div class="ins-cross-card">
+            <div class="ins-cross-name">${linkBtn(lk.targetMarket, lk.name)}</div>
+            <div class="ins-cross-kicker">${lk.targetMarket ? "Overlapping Market" : "Overlapping Metro"}</div>
+            <div class="ins-cross-metrics"><strong>${fmt1(lk.cbi)}</strong><span>${lk.rank ? "#" + lk.rank + " of " + lk.scored : "Not scored"}</span></div>
+            ${isNum(lk.cbi) ? `<div class="ins-track ins-track-sm" aria-hidden="true"><div class="ins-fill is-slate" style="width:${barPct(lk.cbi)}"></div></div>` : ""}
+          </div>`).join("")}
+        </div>`;
+      }
+      if (cr.note) h += `<p class="ins-note">${esc(cr.note)}</p>`;
+      h += `</div>`;
     }
+
     h += `</section>`;
     return h;
   }
 
   const CSS = `
-    #profileInsights p { font-size: 0.9375rem; line-height: 1.6; color: #1B1B1B; margin: 0 0 0.5rem; max-width: 72ch; }
-    #profileInsights .ins-summary p:first-child { font-size: 1.0625rem; }
-    #profileInsights .ins-h3 { font-size: 0.9375rem; font-weight: 700; color: #00072E; margin: 0 0 0.5rem; }
-    #profileInsights .ins-ends { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+    #profileInsights { border-radius: 12px; }
+    #profileInsights .ins-sub-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #2F5597; margin: 3px 0 12px; }
+    #profileInsights .ins-sub-label-sm { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E; margin: 2px 0 10px; }
+    #profileInsights .ins-takeaway { font-size: 1.0625rem; line-height: 1.55; color: #1B1B1B; margin: 0 0 16px; max-width: 68ch; }
+    #profileInsights .ins-h3 { font-size: 1rem; font-weight: 700; color: #00072E; margin: 0; }
+    #profileInsights .ins-h4 { font-size: 0.9375rem; font-weight: 700; color: #00072E; margin: 0; }
+    #profileInsights .ins-pillar-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 768px) { #profileInsights .ins-pillar-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+    #profileInsights .ins-bar-row { margin-bottom: 10px; }
+    #profileInsights .ins-bar-row:last-child { margin-bottom: 0; }
+    #profileInsights .ins-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; font-size: 0.875rem; }
+    #profileInsights .ins-bar-lbl { color: #1B1B1B; font-weight: 500; }
+    #profileInsights .ins-bar-nums { display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #profileInsights .ins-bar-nums strong { color: #00072E; font-weight: 700; }
+    #profileInsights .ins-bar-ref { font-size: 0.75rem; color: #5E5E5E; }
+    #profileInsights .ins-track { position: relative; height: 8px; background: #EEF1F8; border-radius: 999px; overflow: visible; }
+    #profileInsights .ins-track-sm { height: 6px; flex: 1; }
+    #profileInsights .ins-fill { height: 100%; border-radius: 999px; background: #0163FD; }
+    #profileInsights .ins-fill.is-navy { background: #00072E; }
+    #profileInsights .ins-fill.is-slate { background: #5B76A8; }
+    #profileInsights .ins-marker { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #00072E; border-radius: 1px; transform: translateX(-1px); }
+    #profileInsights .ins-delta { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+    #profileInsights .ins-delta.pos { background: #EAF2FF; color: #0150CF; }
+    #profileInsights .ins-delta.neg { background: #F5F6F8; color: #4A5568; }
+    #profileInsights .ins-delta.flat { background: #F5F6F8; color: #5E5E5E; }
+    #profileInsights .ins-legend-note { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #5E5E5E; margin: 12px 0 0; }
+    #profileInsights .ins-leg-swatch { display: inline-block; width: 14px; height: 6px; border-radius: 999px; background: #0163FD; }
+    #profileInsights .ins-leg-tick { display: inline-block; width: 2px; height: 11px; background: #00072E; }
+    #profileInsights .ins-ends { display: grid; grid-template-columns: 1fr; gap: 16px; }
     @media (min-width: 768px) { #profileInsights .ins-ends { grid-template-columns: 1fr 1fr; } }
-    #profileInsights .ins-ends > div, #profileInsights [data-ins="available"] { border: 1px solid #D5DCEA; border-radius: 8px; padding: 14px 16px; background: #FFFFFF; }
-    #profileInsights [data-ins="available"] { margin-top: 16px; }
-    #profileInsights .ins-ends > div[data-ins="strongest"] { border-top: 3px solid #0163FD; }
-    #profileInsights .ins-ends > div[data-ins="weakest"] { border-top: 3px solid #2F5597; }
-    #profileInsights .ins-list { list-style: none; margin: 0; padding: 0; }
-    #profileInsights .ins-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid #EEF1F8; font-size: 0.9375rem; }
-    #profileInsights .ins-list li:last-child { border-bottom: 0; }
-    #profileInsights .ins-ind { color: #1B1B1B; grid-column: 1; }
-    #profileInsights .ins-val { color: #00072E; font-weight: 600; grid-column: 2; text-align: right; font-variant-numeric: tabular-nums; }
-    #profileInsights .ins-rank { color: #5E5E5E; grid-column: 1 / span 2; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-    #profileInsights .ins-note { font-size: 0.8125rem !important; color: #5E5E5E !important; margin-top: 8px !important; }
-    #profileInsights .ins-regional p + p { margin-top: 0.5rem; }
-    #profileInsights .ins-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid #D5DCEA; }
-    #profileInsights .ins-why { color: #5E5E5E !important; }
-    #profileInsights .ins-illus { color: #5E5E5E !important; font-size: 0.875rem !important; }
-    #profileInsights .ins-tablewrap { overflow-x: auto; margin: 8px 0 10px; }
+    #profileInsights .ins-end-card { border: 1px solid #D5DCEA; border-radius: 10px; padding: 16px 18px; background: #FFFFFF; }
+    #profileInsights .ins-end-card.is-strong { border-top: 3px solid #0163FD; }
+    #profileInsights .ins-end-card.is-weak { border-top: 3px solid #2F5597; }
+    #profileInsights .ins-end-list { list-style: none; margin: 0; padding: 0; }
+    #profileInsights .ins-end-list li { padding: 9px 0; border-bottom: 1px solid #EEF1F8; }
+    #profileInsights .ins-end-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+    #profileInsights .ins-end-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; font-size: 0.9375rem; }
+    #profileInsights .ins-end-name { color: #1B1B1B; font-weight: 500; }
+    #profileInsights .ins-end-val { color: #00072E; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #profileInsights .ins-end-bar-wrap { display: flex; align-items: center; gap: 10px; }
+    #profileInsights .ins-rank-pill { font-size: 0.75rem; font-weight: 600; color: #2F5597; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #profileInsights .ins-block { padding-top: 22px; border-top: 1px solid #D5DCEA; }
+    #profileInsights .ins-kpi-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (min-width: 768px) { #profileInsights .ins-kpi-strip { grid-template-columns: 1fr 1fr 2fr; } }
+    #profileInsights .ins-kpi { background: #F8FAFE; border: 1px solid #E3E8F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+    #profileInsights .ins-kpi-wide { grid-column: 1 / -1; }
+    @media (min-width: 768px) { #profileInsights .ins-kpi-wide { grid-column: auto; } }
+    #profileInsights .ins-kpi-val { font-family: "Playfair Display", Georgia, serif; font-size: 1.5rem; font-weight: 700; color: #00072E; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    #profileInsights .ins-kpi-val-sm { font-size: 0.9375rem; font-weight: 700; color: #00072E; line-height: 1.3; }
+    #profileInsights .ins-kpi-lbl { font-size: 0.75rem; color: #5E5E5E; }
+    #profileInsights .ins-reg-pillars { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 18px; }
+    @media (min-width: 768px) { #profileInsights .ins-reg-pillars { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+    #profileInsights .ins-reg-split { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 768px) { #profileInsights .ins-reg-split { grid-template-columns: 1fr 1fr; gap: 24px; } }
+    #profileInsights .ins-reg-col { background: #FAFBFE; border: 1px solid #E6ECF5; border-radius: 10px; padding: 14px 16px; }
+    #profileInsights .ins-why { font-size: 0.875rem; color: #5E5E5E; margin: 0 0 12px; line-height: 1.5; max-width: 72ch; }
+    #profileInsights .ins-note { font-size: 0.8125rem; color: #5E5E5E; margin: 10px 0 0; line-height: 1.5; }
+    #profileInsights .ins-tablewrap { overflow-x: auto; }
     #profileInsights .ins-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-    #profileInsights .ins-table th, #profileInsights .ins-table td { padding: 8px 10px; border-bottom: 1px solid #D5DCEA; text-align: left; white-space: nowrap; }
+    #profileInsights .ins-table th, #profileInsights .ins-table td { padding: 9px 10px; border-bottom: 1px solid #E6ECF5; text-align: left; white-space: nowrap; }
     #profileInsights .ins-table th.num, #profileInsights .ins-table td.num { text-align: right; }
-    #profileInsights .ins-table thead th { color: #2F5597; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; }
+    #profileInsights .ins-table thead th { color: #2F5597; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; border-bottom-color: #D5DCEA; }
     #profileInsights .ins-table tbody th { font-weight: 500; color: #1B1B1B; white-space: normal; min-width: 160px; }
     #profileInsights .ins-table tr.self th, #profileInsights .ins-table tr.self td { background: #F2F6FF; font-weight: 700; color: #00072E; }
-    #profileInsights .ins-link { color: #0163FD; font-weight: 600; text-align: left; background: none; border: 0; padding: 4px 0; min-height: 32px; cursor: pointer; }
+    #profileInsights .ins-cell-bar { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    #profileInsights .ins-mini-track { display: inline-block; width: 48px; height: 6px; background: #E6ECF5; border-radius: 999px; overflow: hidden; vertical-align: middle; }
+    #profileInsights .ins-mini-fill { display: block; height: 100%; border-radius: 999px; background: #0163FD; }
+    #profileInsights .ins-mini-fill.is-slate { background: #5B76A8; }
+    #profileInsights .ins-cross-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { #profileInsights .ins-cross-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+    #profileInsights .ins-cross-card { border: 1px solid #D5DCEA; border-radius: 10px; padding: 14px 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; }
+    #profileInsights .ins-cross-card.is-self { background: #F8FAFE; border-color: #B8CBEF; }
+    #profileInsights .ins-cross-kicker { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E5E5E; }
+    #profileInsights .ins-cross-name { font-size: 0.9375rem; font-weight: 700; color: #00072E; line-height: 1.3; }
+    #profileInsights .ins-cross-metrics { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+    #profileInsights .ins-cross-metrics strong { font-family: "Playfair Display", Georgia, serif; font-size: 1.375rem; color: #00072E; }
+    #profileInsights .ins-cross-metrics span { font-size: 0.8125rem; color: #5E5E5E; }
+    #profileInsights .ins-link { color: #0163FD; font-weight: 600; text-align: left; background: none; border: 0; padding: 2px 0; cursor: pointer; font-size: inherit; }
     #profileInsights .ins-link:hover { text-decoration: underline; }
-    #profileInsights .ins-link:focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
+    #profileInsights .ins-link:focus-visible { outline: 3px solid #00072E; outline-offset: 2px; border-radius: 3px; }
   `;
+
   function addCss() {
     if (document.getElementById("profileInsightsCss")) return;
     const s = document.createElement("style"); s.id = "profileInsightsCss"; s.textContent = CSS; document.head.appendChild(s);
