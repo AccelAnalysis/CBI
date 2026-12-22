@@ -656,6 +656,20 @@
     .seg button { min-height: 44px; padding: 0 16px; border-radius: 7px; font-size: 14px; font-weight: 600; color: #1B1B1B; background: transparent; border: 1px solid transparent; white-space: nowrap; }
     .seg button[aria-checked="true"] { background: #FFFFFF; color: #00072E; border-color: #C9D5EE; box-shadow: 0 1px 3px rgba(0,7,46,0.14); }
     .seg button:focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
+    /* Profile view toggle: short choice / context shown under the View by control */
+    .persp-choice { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 8px 6px 14px; background: #F2F6FF; border-left: 3px solid #0163FD; border-radius: 6px; }
+    .persp-choice.hidden { display: none; }
+    .persp-choice-text { margin: 0; padding-right: 40px; font-size: 0.875rem; line-height: 1.45; color: #1B1B1B; flex: 1 1 260px; }
+    .persp-choice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+    .persp-choice-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; border: 1px solid #C9D5EE; border-radius: 8px; background: #FFFFFF; color: #00072E; font-size: 0.875rem; font-weight: 600; text-align: left; }
+    .persp-choice-btn:hover { border-color: #0163FD; }
+    .persp-choice-btn:focus-visible, .persp-choice-close:focus-visible { outline: 3px solid #00072E; outline-offset: 2px; }
+    .persp-choice-rank { font-size: 0.75rem; font-weight: 600; color: #5E5E5E; font-variant-numeric: tabular-nums; }
+    .persp-choice-close { position: absolute; top: 0; right: 0; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #5E5E5E; font-size: 0.875rem; border-radius: 8px; }
+    .persp-choice-close:hover { color: #00072E; background: #FFFFFF; }
+    .hero-rank-num.is-unscored { font-size: clamp(1.5rem, 3.2vw, 2.75rem); }
+    .hero-rank-why { font-size: clamp(0.75rem, 1.3vw, 1rem); font-weight: 600; letter-spacing: 0.04em; color: rgba(255,255,255,0.88); text-shadow: 0 1px 10px rgba(0,7,46,0.5); margin-top: 4px; }
+    .not-scored-why { margin-top: 4px; font-size: 0.75rem; line-height: 1.35; color: #5E5E5E; }
     .xw-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
     .xw-link { min-height: 44px; padding: 8px 14px; border: 1px solid #0163FD; border-radius: 6px; color: #0163FD; background: #FFFFFF; font-size: 14px; font-weight: 600; text-align: left; }
     .xw-link:hover { background: #F2F6FF; }
@@ -1029,12 +1043,13 @@
   <!-- Perspective switch: Apple HIG-style segmented control. Metros (387) is the default. On the overview it moves below the hero. -->
   <div id="segBarHome" hidden></div>
   <div class="seg-bar bg-white border-b border-accel-border" id="perspectiveBar">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-4">
       <span id="perspectiveLabel" class="text-sm font-semibold text-accel-ink">View by</span>
       <div class="seg" role="radiogroup" aria-labelledby="perspectiveLabel" onkeydown="perspectiveKey(event)">
-        <button type="button" role="radio" data-perspective="metro" aria-checked="true" tabindex="0" onclick="setPerspective('metro')">Metros (387)</button>
-        <button type="button" role="radio" data-perspective="market" aria-checked="false" tabindex="-1" onclick="setPerspective('market')">Marketplace markets (720)</button>
+        <button type="button" role="radio" data-perspective="metro" aria-checked="true" tabindex="0" onclick="togglePerspective('metro')">Metros (387)</button>
+        <button type="button" role="radio" data-perspective="market" aria-checked="false" tabindex="-1" onclick="togglePerspective('market')">Marketplace markets (720)</button>
       </div>
+      <div id="perspectiveChoice" class="persp-choice hidden" role="region" aria-labelledby="perspectiveChoiceText" aria-live="polite"></div>
       <p id="marketsDocNote" class="hidden text-xs text-accel-muted">The 720 markets are explained in <button type="button" onclick="navigateTo('documents')" class="text-accel-link underline font-semibold">Accel Marketplace: The 720 Markets</button> (PDF, in Documents).</p>
     </div>
 
@@ -1741,6 +1756,7 @@
     // Ensure inline onclick handlers always resolve even if an earlier helper fails.
     function navigateTo(pageId, opts) {
       try {
+        if (pageId !== "detail" && typeof hidePerspectiveChoice === "function") hidePerspectiveChoice();
         currentPageId = pageId || "overview";
         document.querySelectorAll(".page-view").forEach(el => el.classList.add("hidden"));
         const target = document.getElementById(`page-${pageId || "overview"}`);
@@ -1930,7 +1946,7 @@
         const best = ranked[0], worst = ranked[ranked.length - 1];
         const pop = meta.pop === null || meta.pop === undefined ? null : (meta.pop >= 1e6 ? (meta.pop / 1e6).toFixed(2) + ' million' : meta.pop.toLocaleString('en-US'));
         const popText = pop === null ? 'population not published' : `population ${pop} (${meta.popSource === 'ACS 2020-2024' ? 'ACS 2020–2024' : 'Census Vintage 2025'})`;
-        const rankPart = m.cbi === null ? `Not scored: no data for one or more pillars, so no composite is computed. `
+        const rankPart = m.cbi === null ? `Not scored: ${unscoredReason(m)}. `
           : `Composite CBI ${m.cbi.toFixed(1)}, national rank #${m.nationalRank} of ${scoredModel().length} scored ${P_NOUN() === 'market' ? 'markets' : 'metros'}. `;
         meta.headline = (isMarketView() ? `Marketplace market ${meta.cbsa}` : `CBSA ${meta.cbsa}`) + ` • ${meta.counties} ${meta.counties === 1 ? 'county' : 'counties'} • ${popText}. ` +
           rankPart + `${m.indicatorsAvailable} of 36 indicators available.`;
@@ -2300,16 +2316,17 @@
     }
 
     function openMetroDetail(name, opts) {
+      if (typeof hidePerspectiveChoice === "function") hidePerspectiveChoice();
       const m = MODEL.find(x => x.name === name) || MODEL[0];
       if (!m) return;
       currentMetroDetail = m.name;
       compareState.selected = m.name;
       const switcher = document.getElementById("detailMetroSwitcher");
       if (switcher) {
-        switcher.innerHTML = MODEL.map(x => `<option value="${x.name}">${rankText(x.nationalRank)} ${x.name}</option>`).join("");
+        switcher.innerHTML = MODEL.map(x => `<option value="${x.name}">${x.nationalRank === null ? "Not scored (no data for a whole pillar)" : rankText(x.nationalRank)} ${x.name}</option>`).join("");
         switcher.value = m.name;
       }
-      if (document.getElementById("detailMetaLine")) document.getElementById("detailMetaLine").textContent = (m.nationalRank === null ? `Not scored • ${m.region}` : `National rank #${m.nationalRank} of ${scoredModel().length} • ${m.region} rank ${m.regionalRank === null ? '—' : '#' + m.regionalRank}`) + ` • ${m.tier === 'Unknown' ? 'population not published' : m.tier + ' ' + P_NOUN()}`;
+      if (document.getElementById("detailMetaLine")) document.getElementById("detailMetaLine").textContent = (m.nationalRank === null ? `Not scored: ${unscoredReason(m)} • ${m.region}` : `National rank #${m.nationalRank} of ${scoredModel().length} • ${m.region} rank ${m.regionalRank === null ? '—' : '#' + m.regionalRank}`) + ` • ${m.tier === 'Unknown' ? 'population not published' : m.tier + ' ' + P_NOUN()}`;
       if (document.getElementById("detailTitle")) document.getElementById("detailTitle").textContent = m.name;
       if (document.getElementById("detailHeadline")) document.getElementById("detailHeadline").textContent = m.meta.headline;
       const body = document.getElementById("detailBody");
@@ -2320,7 +2337,7 @@
         };
         body.innerHTML = `
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white border border-accel-border rounded-xl p-6 tabular-nums">
-            <div><div class="text-xs font-medium text-accel-subtle">Composite CBI</div><div class="text-3xl font-serif font-bold text-accel-navy mt-0.5">${scoreText(m.cbi)}</div></div>
+            <div><div class="text-xs font-medium text-accel-subtle">Composite CBI</div><div class="text-3xl font-serif font-bold text-accel-navy mt-0.5">${scoreText(m.cbi)}</div>${m.cbi === null ? `<div class="not-scored-why">No data for ${missingPillars(m).length === 1 ? "1 pillar" : missingPillars(m).length + " pillars"}` + `</div>` : ""}</div>
             <div><div class="text-xs font-medium text-accel-subtle">Foundations</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.foundations)}</div></div>
             <div><div class="text-xs font-medium text-accel-subtle">Agents</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.agents)}</div></div>
             <div><div class="text-xs font-medium text-accel-subtle">Outcomes</div><div class="text-3xl font-serif font-bold text-accel-ink mt-0.5">${pillarText(m.outcomes)}</div></div>
@@ -2419,6 +2436,18 @@
     let PERSPECTIVE = "metro";
     const isMarketView = () => PERSPECTIVE === "market";
     const P_NOUN = () => PERSPECTIVES[PERSPECTIVE].noun;
+    // Why an area is not scored: the composite needs all three pillars, and a pillar is missing
+    // when none of its indicators has published data for the area.
+    const PILLAR_NAMES = { foundations: "Economic Foundations", agents: "Economic Agents", outcomes: "Desired Outcomes" };
+    function missingPillars(m) {
+      return ["foundations", "agents", "outcomes"].filter(k => m[k] === null || m[k] === undefined || !Number.isFinite(m[k])).map(k => PILLAR_NAMES[k]);
+    }
+    function joinNames(list) { return list.length <= 1 ? (list[0] || "") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
+    function unscoredReason(m) {
+      const miss = missingPillars(m);
+      if (!miss.length) return "no data for one or more pillars, so no composite is computed";
+      return miss.length === 1 ? `no published data for the ${miss[0]} pillar, so no composite is computed` : `no published data for the ${joinNames(miss)} pillars, so no composite is computed`;
+    }
     const scoreText = v => (v === null || v === undefined || !Number.isFinite(v)) ? "Not scored" : v.toFixed(1);
     const pillarText = v => (v === null || v === undefined || !Number.isFinite(v)) ? "Missing" : v.toFixed(1);
     const rankText = v => (v === null || v === undefined) ? "Not scored" : "#" + v;
@@ -2503,13 +2532,79 @@
       if (!(opts && opts.keepHash)) setRouteHash(pageHashFor(currentPageId === "detail" ? "overview" : currentPageId));
       if (opts && opts.name) openLinked(opts.name);
     }
+    // ===== Profile view toggle: follow the area being viewed into the other perspective =====
+    // On an individual profile, switching between Metros and Marketplace markets opens the
+    // overlapping area instead of the report overview. One overlap opens directly; several
+    // overlaps offer a short choice; a Market outside the 387 metros stays where it is.
+    function overlappingIn(target, m) {
+      if (!m) return [];
+      if (target === "market") return (MARKET_DATA.metroToMarkets[m.cbsa] || []).map(([id]) => MARKET_NAME_BY_ID[id]).filter(Boolean);
+      return ((m.meta && m.meta.metros) || []).map(c => METRO_NAME_BY_CBSA[c]).filter(Boolean);
+    }
+    function publishedRankOf(target, name) {
+      // Published 2027.1 rank, read only (never recomputed here).
+      const src = target === "market" ? MARKET_DATA.markets.find(x => x.name === name) : REAL_DATA.metros.find(x => x.name === name);
+      return src && src.py ? src.py.rank : null;
+    }
+    function hidePerspectiveChoice() {
+      const box = document.getElementById("perspectiveChoice");
+      if (box && !box.classList.contains("hidden")) { box.classList.add("hidden"); box.innerHTML = ""; }
+    }
+    function showPerspectiveChoice(target, m, names) {
+      const box = document.getElementById("perspectiveChoice");
+      if (!box) return;
+      const short = escHtml(profileShortNameSafe(m.name));
+      let text, items = "";
+      if (names.length > 1) {
+        text = target === "metro"
+          ? `${short} shares counties with ${names.length} of the 387 metros. Choose one to open its profile:`
+          : `${short} shares counties with ${names.length} of the 720 Marketplace markets. Choose one to open its profile:`;
+        items = names.map(n => {
+          const r = publishedRankOf(target, n);
+          const rank = r === null || r === undefined ? "Not scored" : "#" + r;
+          return `<li><button type="button" class="persp-choice-btn" onclick="choosePerspectiveArea('${target}', '${n.replace(/'/g, "\\'")}')"><span>${escHtml(n)}</span><span class="persp-choice-rank">${rank}</span></button></li>`;
+        }).join("");
+      } else if (target === "metro") {
+        text = `${short} is outside the 387 metros, so it has no metro profile. You are still viewing this Market.`;
+      } else {
+        text = `No overlapping Marketplace market is recorded for ${short}. You are still viewing this metro.`;
+      }
+      box.innerHTML = `<p id="perspectiveChoiceText" class="persp-choice-text">${text}</p>` +
+        (items ? `<ul class="persp-choice-list">${items}</ul>` : "") +
+        `<button type="button" class="persp-choice-close" onclick="hidePerspectiveChoice()" aria-label="Dismiss">&#10005;</button>`;
+      box.classList.remove("hidden");
+      const first = box.querySelector(".persp-choice-btn");
+      if (first) first.focus({ preventScroll: true });
+    }
+    function profileShortNameSafe(name) {
+      try { return typeof profileOverlayShortName === "function" ? profileOverlayShortName(name) : name; } catch (e) { return name; }
+    }
+    function togglePerspective(p) {
+      hidePerspectiveChoice();
+      if (!PERSPECTIVES[p] || p === PERSPECTIVE || currentPageId !== "detail") { setPerspective(p); return; }
+      const m = MODEL.find(x => x.name === currentMetroDetail);
+      if (!m) { setPerspective(p); return; }
+      const names = overlappingIn(p, m);
+      if (names.length === 1) { openCrossLink(p, names[0]); return; }
+      showPerspectiveChoice(p, m, names);
+    }
+    function choosePerspectiveArea(p, name) {
+      hidePerspectiveChoice();
+      openCrossLink(p, name);
+    }
+    window.togglePerspective = togglePerspective;
+    window.choosePerspectiveArea = choosePerspectiveArea;
+    window.hidePerspectiveChoice = hidePerspectiveChoice;
+    window.addEventListener("hashchange", hidePerspectiveChoice);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") hidePerspectiveChoice(); });
+
     function openLinked(name) { if (MODEL.some(m => m.name === name)) openMetroDetail(name); }
     function openCrossLink(p, name) { if (p !== PERSPECTIVE) setPerspective(p, { keepHash: true }); openMetroDetail(name); }
     function perspectiveKey(e) {
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
       e.preventDefault();
       const next = (e.key === "ArrowLeft" || e.key === "ArrowUp") ? "metro" : "market";
-      setPerspective(next);
+      togglePerspective(next);
       const b = document.querySelector(`button[data-perspective="${next}"]`); if (b) b.focus();
     }
 
@@ -2744,7 +2839,9 @@
       const rankLabel = m.nationalRank !== null && m.nationalRank !== undefined ? ("#" + m.nationalRank) : "Not scored";
       const shortLabel = profileOverlayShortName(m.name);
       const regLabel = m.region === "Territory" ? "U.S. Territory" : ((m.region || "") + " region");
-      return `<div class="hero-rank-overlay" aria-hidden="true"><span class="hero-rank-num">${esc(rankLabel)}</span><span class="hero-rank-name">${esc(shortLabel)}</span><span class="hero-rank-region">${esc(regLabel)}</span></div>`;
+      const unscored = m.nationalRank === null || m.nationalRank === undefined;
+      const why = unscored && typeof missingPillars === "function" ? `<span class="hero-rank-why">No data for ${missingPillars(m).length === 1 ? "1 pillar" : missingPillars(m).length + " pillars"}</span>` : "";
+      return `<div class="hero-rank-overlay" aria-hidden="true"><span class="hero-rank-num${unscored ? " is-unscored" : ""}">${esc(rankLabel)}</span>${why}<span class="hero-rank-name">${esc(shortLabel)}</span><span class="hero-rank-region">${esc(regLabel)}</span></div>`;
     }
     function renderHeaderPhoto(m) {
       const host = document.getElementById("detailPhoto");

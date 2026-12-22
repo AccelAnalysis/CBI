@@ -313,7 +313,7 @@
         need(60);
         heading(ins.cross.title, ins.cross.subtitle);
         if (ins.cross.links.length) {
-          const summary = ins.cross.links.map(lk => lk.name + " (CBI " + fmt1(lk.cbi) + (lk.rank ? ", #" + lk.rank : "") + ")").join("  ·  ");
+          const summary = ins.cross.links.map(lk => lk.name + " (CBI " + fmt1(lk.cbi) + (lk.rank ? ", #" + lk.rank : ", not scored: no data for a whole pillar") + ")").join("  ·  ");
           paragraph(summary, 9, INK); y += 3;
         }
         if (ins.cross.note) { paragraph(ins.cross.note, 8, MUTED); }

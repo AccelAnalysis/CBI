@@ -109,11 +109,12 @@
         type: x.type || null,
         states: x.states || [],
         metros: x.metros || [],
-        cbi: x.cbi,
+        // Published 2027.1 values are stored under py { cbi, rank }.
+        cbi: x.py ? x.py.cbi : null,
         foundations: x.foundations,
         agents: x.agents,
         outcomes: x.outcomes,
-        nationalRank: null
+        nationalRank: x.py && x.py.rank !== undefined ? x.py.rank : null
       };
       byKey[rec.key] = rec;
       if (isNum(rec.cbi)) scoredList.push(rec);
@@ -126,6 +127,24 @@
     return otherCache[key];
   }
 
+  // Short reason for an overlapping area that is not scored (only the four territory Markets in 2027.1).
+  function linkedUnscoredWhy(lk) {
+    const list = lk.targetMarket ? MARKET_DATA.markets : REAL_DATA.metros;
+    const x = list.find(y => (lk.targetMarket ? y.id : y.cbsa) === lk.key);
+    const ids = INDICATORS_36.map(ind => ind.id);
+    if (!x || !x.vals) return "No data for a whole pillar, so no composite is computed.";
+    const has = pre => x.vals.some((v, i) => ids[i].charAt(0) === pre && isNum(v));
+    const miss = [["F", "Economic Foundations"], ["A", "Economic Agents"], ["O", "Desired Outcomes"]].filter(([pre]) => !has(pre)).map(([, n]) => n);
+    if (!miss.length) return "No data for a whole pillar, so no composite is computed.";
+    const names = miss.length === 1 ? miss[0] : miss.slice(0, -1).join(", ") + " and " + miss[miss.length - 1];
+    return `No published data for the ${names} pillar${miss.length === 1 ? "" : "s"}, so no composite is computed.`;
+  }
+  function missingPillarPhrase(m) {
+    const miss = PILLAR_KEYS.filter(k => !isNum(m[k])).map(k => PILLAR_FULL[k]);
+    if (!miss.length) return "data is missing for one or more pillars, so no composite is computed";
+    const list = miss.length === 1 ? miss[0] : miss.slice(0, -1).join(", ") + " and " + miss[miss.length - 1];
+    return `no published data for the ${list} pillar${miss.length === 1 ? "" : "s"}, so no composite is computed`;
+  }
   function natTied(m) { return MODEL.filter(x => x.cbi !== null && x.nationalRank === m.nationalRank).length; }
   function regionSize(region) { return MODEL.filter(x => x.cbi !== null && x.region === region).length; }
   function availCount(c, j) { return c.inds.filter(ind => isNum(ind.vals[j])).length; }
@@ -147,7 +166,7 @@
     if (m.cbi === null) {
       return {
         badge: "Not scored",
-        takeaway: `${m.name} is not scored in 2027.1 because pillar data are incomplete (${avail} of 36 indicators published).`,
+        takeaway: `${m.name} is not scored in 2027.1: ${missingPillarPhrase(m)}. Only ${avail} of 36 indicators ${avail === 1 ? "is" : "are"} published for this ${c.market ? "market" : "metro"}.`,
         pillars: [],
         coverageNote: ""
       };
@@ -278,7 +297,7 @@
       const oth = otherCohort(true);
       const links = (MARKET_DATA.metroToMarkets[m.cbsa] || []).map(([id]) => oth.byKey[id]).filter(Boolean);
       links.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
-      out.links = links.map(k => ({ name: k.name, rank: k.nationalRank, scored: oth.scored, cbi: k.cbi, targetMarket: true }));
+      out.links = links.map(k => ({ name: k.name, rank: k.nationalRank, scored: oth.scored, cbi: k.cbi, targetMarket: true, key: k.key }));
       const states = m.meta.states || [];
       if (!links.length) out.note = "No overlapping Marketplace market is recorded for this metro.";
       else if (states.length > 1 && links.length > 1) out.note = `Spans ${states.length} states (${states.join(", ")}); Marketplace markets do not cross state lines.`;
@@ -288,7 +307,7 @@
     const oth = otherCohort(false);
     const metros = (m.meta.metros || []).map(cb => oth.byKey[cb]).filter(Boolean);
     metros.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
-    out.links = metros.map(mm => ({ name: mm.name, rank: mm.nationalRank, scored: oth.scored, cbi: mm.cbi, targetMarket: false }));
+    out.links = metros.map(mm => ({ name: mm.name, rank: mm.nationalRank, scored: oth.scored, cbi: mm.cbi, targetMarket: false, key: mm.key }));
     if (!metros.length) {
       const tw = { metro: "metropolitan", micropolitan: "micropolitan", "rural/noncore": "rural" }[m.meta.type] || "";
       out.note = m.region === "Territory"
@@ -568,12 +587,14 @@
             <div class="ins-cross-name">${esc(cr.self.name)}</div>
             <div class="ins-cross-kicker">This ${esc(cr.self.kind)}</div>
             <div class="ins-cross-metrics"><strong>${fmt1(cr.self.cbi)}</strong><span>${cr.self.rank ? "#" + cr.self.rank + " of " + cr.self.scored : "Not scored"}</span></div>
+            ${cr.self.rank ? "" : `<div class="ins-cross-why">${esc(missingPillarPhrase(m).replace(/^no/, "No"))}.</div>`}
             ${isNum(cr.self.cbi) ? `<div class="ins-track ins-track-sm" aria-hidden="true"><div class="ins-fill is-blue" style="width:${barPct(cr.self.cbi)}"></div></div>` : ""}
           </div>
           ${cr.links.map(lk => `<div class="ins-cross-card">
             <div class="ins-cross-name">${linkBtn(lk.targetMarket, lk.name)}</div>
             <div class="ins-cross-kicker">${lk.targetMarket ? "Overlapping Market" : "Overlapping Metro"}</div>
             <div class="ins-cross-metrics"><strong>${fmt1(lk.cbi)}</strong><span>${lk.rank ? "#" + lk.rank + " of " + lk.scored : "Not scored"}</span></div>
+            ${lk.rank ? "" : `<div class="ins-cross-why">${esc(linkedUnscoredWhy(lk))}</div>`}
             ${isNum(lk.cbi) ? `<div class="ins-track ins-track-sm" aria-hidden="true"><div class="ins-fill is-slate" style="width:${barPct(lk.cbi)}"></div></div>` : ""}
           </div>`).join("")}
         </div>`;
@@ -663,6 +684,7 @@
     #profileInsights .ins-cross-name { font-size: 0.9375rem; font-weight: 700; color: #00072E; line-height: 1.3; }
     #profileInsights .ins-cross-metrics { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
     #profileInsights .ins-cross-metrics strong { font-family: "Playfair Display", Georgia, serif; font-size: 1.375rem; color: #00072E; }
+    #profileInsights .ins-cross-why { font-size: 0.75rem; line-height: 1.4; color: #5E5E5E; margin-top: 6px; }
     #profileInsights .ins-cross-metrics span { font-size: 0.8125rem; color: #5E5E5E; }
     #profileInsights .ins-link { color: #0163FD; font-weight: 600; text-align: left; background: none; border: 0; padding: 2px 0; cursor: pointer; font-size: inherit; }
     #profileInsights .ins-link:hover { text-decoration: underline; }

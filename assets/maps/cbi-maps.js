@@ -1608,7 +1608,7 @@
       const colOf = r => (!r || r.cbi === null) ? NO_DATA : SCALE[classOf(r.cbi, br)];
 
       const peerChips = [
-        `<span class="cbipm-chip is-self">${esc(shortName(m.name))}<span class="cbipm-chip-score">${me && me.cbi !== null ? me.cbi.toFixed(1) + " · #" + me.rank : "Not scored"}</span></span>`
+        `<span class="cbipm-chip is-self">${esc(shortName(m.name))}<span class="cbipm-chip-score">${me && me.cbi !== null ? me.cbi.toFixed(1) + " · #" + me.rank : "Not scored · no data for a whole pillar"}</span></span>`
       ].concat(peerList.map(p =>
         `<button type="button" class="cbipm-chip" data-go="${esc(p.m.id)}">${esc(shortName(p.m.name))}<span class="cbipm-chip-score">${p.m.cbi !== null ? p.m.cbi.toFixed(1) + " · #" + p.m.rank : "—"}</span></button>`
       )).join("");
