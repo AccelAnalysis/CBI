@@ -1549,7 +1549,41 @@
 
   </main>
 
-  <footer class="bg-white text-accel-muted border-t border-accel-border mt-16">
+  <!-- Site-wide Regional CBI Updates Subscription (2027.2 and future releases) -->
+  <section id="subscribe" aria-labelledby="cbiSubHeading" class="bg-white border-t border-accel-border mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="rounded-xl border border-accel-border bg-accel-ice/60 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accel-blue">Regional CBI Updates</p>
+          <h2 id="cbiSubHeading" class="font-serif text-2xl sm:text-3xl font-bold text-accel-navy leading-tight">Subscribe for CBI 2027.2 &amp; Future Releases</h2>
+          <p class="text-sm text-accel-muted leading-relaxed">Receive a notification when the upcoming 2027.2 Regional Competitive Benchmark Index and new Accel Analysis research are published.</p>
+        </div>
+        <form id="cbiSubForm" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3" novalidate>
+          <div>
+            <label for="cbiSubName" class="block text-xs font-semibold text-accel-navy mb-1">Name <span class="text-accel-blue">*</span></label>
+            <input id="cbiSubName" name="name" type="text" autocomplete="name" required aria-required="true" aria-describedby="cbiSubNameErr" maxlength="200" class="w-full rounded-md border bg-white px-3 py-2 text-sm text-accel-ink">
+            <p id="cbiSubNameErr" class="text-xs text-red-700 mt-1 hidden" role="alert"></p>
+          </div>
+          <div>
+            <label for="cbiSubEmail" class="block text-xs font-semibold text-accel-navy mb-1">Email <span class="text-accel-blue">*</span></label>
+            <input id="cbiSubEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="cbiSubEmailErr" maxlength="254" class="w-full rounded-md border border-accel-field bg-white px-3 py-2 text-sm text-accel-ink">
+            <p id="cbiSubEmailErr" class="text-xs text-red-700 mt-1 hidden" role="alert"></p>
+          </div>
+          <div>
+            <label for="cbiSubOrg" class="block text-xs font-semibold text-accel-navy mb-1">Organization <span class="font-normal text-accel-muted">(optional)</span></label>
+            <input id="cbiSubOrg" name="organization" type="text" autocomplete="organization" maxlength="200" class="w-full rounded-md border bg-white px-3 py-2 text-sm text-accel-ink">
+          </div>
+          <div class="flex flex-col justify-end">
+            <div class="pdf-gate-hp" aria-hidden="true"><label for="cbiSubHp">Leave this field empty</label><input id="cbiSubHp" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+            <button type="submit" id="cbiSubSubmit" class="w-full justify-center rounded-md bg-accel-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-accel-teal transition-colors">Subscribe to CBI Updates</button>
+          </div>
+          <p id="cbiSubStatus" class="sm:col-span-2 text-xs font-semibold text-accel-navy hidden" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer class="bg-white text-accel-muted border-t border-accel-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
       <div class="md:col-span-2 space-y-2">
         <div class="flex items-center gap-2.5"><img src="assets/accel-analysis-a.png" alt="" class="brand-mark" width="39" height="36"><span class="font-serif text-lg font-bold text-accel-navy">Accel Analysis</span></div>
@@ -3048,6 +3082,12 @@
               <label for="pdfGateWebsite">Leave this field empty</label>
               <input id="pdfGateWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
             </div>
+            <div class="pdf-gate-field" style="margin-top:8px;">
+              <label for="pdfGateSubscribe" style="display:flex;align-items:flex-start;gap:10px;font-weight:400;font-size:13px;line-height:1.4;cursor:pointer;min-height:44px;padding-top:4px;">
+                <input id="pdfGateSubscribe" name="subscribe" type="checkbox" style="width:18px;height:18px;min-height:18px;margin-top:2px;flex:none;accent-color:#0163FD;">
+                <span>Also subscribe to Regional CBI updates, including the upcoming 2027.2 report</span>
+              </label>
+            </div>
             <div class="pdf-gate-actions">
               <button type="button" class="pdf-gate-cancel" id="pdfGateCancel">Cancel</button>
               <button type="submit" class="pdf-gate-submit" id="pdfGateSubmit">Continue</button>
@@ -3072,6 +3112,7 @@
         name: overlay.querySelector("#pdfGateName"),
         email: overlay.querySelector("#pdfGateEmail"),
         org: overlay.querySelector("#pdfGateOrg"),
+        subscribe: overlay.querySelector("#pdfGateSubscribe"),
         hp: overlay.querySelector("#pdfGateWebsite"),
         nameErr: overlay.querySelector("#pdfGateNameError"),
         emailErr: overlay.querySelector("#pdfGateEmailError"),
@@ -3193,7 +3234,9 @@
       }
       sending = true;
       els.submit.setAttribute("aria-disabled", "true");
-      const payload = { name: data.name, email: data.email, organization: data.organization, item: action.item, page: location.href };
+      const subChecked = !!(els.subscribe && els.subscribe.checked);
+      const itemLabel = subChecked ? (action.item + " [Subscribed: CBI 2027.2 Updates]") : action.item;
+      const payload = { name: data.name, email: data.email, organization: data.organization, item: itemLabel, page: location.href };
       // Send first, then start the download. A slow or failed endpoint never holds the visitor for
       // more than SEND_TIMEOUT_MS, and a valid submission always proceeds.
       sendSubmission(payload).then(() => {
@@ -3542,6 +3585,51 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(measure); ro.observe(header); ro.observe(bar); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", measure); else measure();
     window.addEventListener("load", measure);
+  })();
+  </script>
+  <script>
+  (function () {
+    "use strict";
+    const ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
+    const EMAIL_RE = /^[^s@]+@[^s@]+.[^s@]{2,}$/;
+    function scrollToSub() {
+      if (location.hash === "#subscribe") {
+        const sec = document.getElementById("subscribe");
+        if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        const inp = document.getElementById("cbiSubName");
+        if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350);
+      }
+    }
+    window.addEventListener("hashchange", scrollToSub);
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scrollToSub);
+    else scrollToSub();
+    const form = document.getElementById("cbiSubForm");
+    if (!form) return;
+    const nameEl = document.getElementById("cbiSubName"), emailEl = document.getElementById("cbiSubEmail"), orgEl = document.getElementById("cbiSubOrg"), hpEl = document.getElementById("cbiSubHp");
+    const nameErr = document.getElementById("cbiSubNameErr"), emailErr = document.getElementById("cbiSubEmailErr"), btn = document.getElementById("cbiSubSubmit"), status = document.getElementById("cbiSubStatus");
+    let sending = false;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (sending) return;
+      nameErr.classList.add("hidden"); emailErr.classList.add("hidden");
+      nameEl.removeAttribute("aria-invalid"); emailEl.removeAttribute("aria-invalid");
+      const name = nameEl.value.trim(), email = emailEl.value.trim(), org = orgEl.value.trim();
+      let bad = null;
+      if (!name) { nameErr.textContent = "Enter your name."; nameErr.classList.remove("hidden"); nameEl.setAttribute("aria-invalid", "true"); bad = nameEl; }
+      if (!email) { emailErr.textContent = "Enter your email address."; emailErr.classList.remove("hidden"); emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      else if (!EMAIL_RE.test(email)) { emailErr.textContent = "Enter a valid email address, like name@example.com."; emailErr.classList.remove("hidden"); emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
+      if (bad) { bad.focus(); return; }
+      if (hpEl && hpEl.value) { status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report."; status.classList.remove("hidden"); form.reset(); return; }
+      sending = true; btn.disabled = true; btn.textContent = "Submitting…";
+      const payload = { name: name, email: email, organization: org, item: "CBI Updates Subscription (2027.2)", page: location.href };
+      fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), keepalive: true })
+        .catch(() => {})
+        .finally(() => {
+          sending = false; btn.disabled = false; btn.textContent = "Subscribed";
+          status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report.";
+          status.classList.remove("hidden"); form.reset();
+        });
+    });
   })();
   </script>
 </body></html>
