@@ -706,6 +706,11 @@
     article.has-area-photo { padding: 0 !important; overflow: hidden; }
     article.has-area-photo > div { padding: 20px; }
     article.has-area-photo > .area-card-photo, article.has-area-photo > .area-photo-placeholder { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid #D5DCEA; }
+    article.has-area-photo > .area-card-photo-link { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; position: relative; }
+    article.has-area-photo > .area-card-photo-link > .area-card-photo, article.has-area-photo > .area-card-photo-link > .area-photo-placeholder { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid #D5DCEA; transition: filter 180ms ease; }
+    article.has-area-photo > .area-card-photo-link > .area-photo-placeholder { border: 0; border-bottom: 1px solid #D5DCEA; border-top: 4px solid #0163FD; }
+    article.has-area-photo > .area-card-photo-link:hover > .area-card-photo { filter: brightness(0.94); }
+    article.has-area-photo > .area-card-photo-link:focus-visible { outline: 3px solid #00072E; outline-offset: -3px; }
     article.has-area-photo > .area-photo-placeholder { border: 0; border-bottom: 1px solid #D5DCEA; border-top: 4px solid #0163FD; }
     article.has-area-photo > .area-photo-placeholder img { width: 36px; }
     article.has-area-photo > .area-photo-placeholder .ph-name { font-size: 16px; }
@@ -2698,6 +2703,17 @@
         if (!m) return;
         art.classList.add("has-area-photo");
         art.insertAdjacentHTML("afterbegin", cardPhotoHtml(m));
+        // The card photo opens the same full profile as the card's "Profile" / "View profile" button.
+        const photo = art.querySelector(":scope > .area-card-photo, :scope > .area-photo-placeholder");
+        if (photo) {
+          const link = document.createElement("button");
+          link.type = "button";
+          link.className = "area-card-photo-link";
+          link.setAttribute("aria-label", "View the full profile for " + m.name);
+          photo.parentNode.insertBefore(link, photo);
+          link.appendChild(photo);
+          link.addEventListener("click", () => openMetroDetail(m.name));
+        }
       });
     }
     const _open = openMetroDetail;
