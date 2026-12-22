@@ -236,6 +236,13 @@
       y += 10;
 
       const sub = (t) => { need(60); setFont("bold", 10.5, NAVY); doc.text(t, M, y + 10); y += 18; };
+
+      if (ins.regional && ins.regional.paras && ins.regional.paras.length) {
+        sub(ins.regional.title);
+        ins.regional.paras.forEach(t => { paragraph(t, 9.5, INK); y += 3; });
+        if (ins.regional.note) { paragraph(ins.regional.note, 8, MUTED); }
+        y += 8;
+      }
       if (ins.incpe || ins.scarcity) {
         sub("Inc. 5000 Firms and Private Equity");
         if (ins.incpe) { paragraph(ins.incpe, 9.5, INK); y += 3; }
