@@ -96,16 +96,24 @@
     var kept = [];
     for (var i = 0; i < lines.length; i++) {
       var lp = new URLSearchParams(lines[i]);
-      if (cleanParams(lp)) kept.push(lp.toString());
+      if ((QUERY_ONLY ? cleanParamsQueryOnly(lp) : cleanParams(lp))) kept.push(lp.toString());
     }
     var queryDropped = false;
     if (u.searchParams.has("en")) {
-      if (!cleanParams(u.searchParams)) queryDropped = true;
+      if (!(QUERY_ONLY ? cleanParamsQueryOnly(u.searchParams) : cleanParams(u.searchParams))) queryDropped = true;
       u.search = u.searchParams.toString();
     }
     if (queryDropped && !kept.length) return null;
     if (lines.length && !kept.length && !u.searchParams.has("en")) return null;
     return { url: u.toString(), body: lines.length ? kept.join("\r\n") : body };
+  }
+  // Sites that already run their own GA4 tag: keep that tag and its page views exactly as they are,
+  // and only strip query values other than utm_* and ref from page addresses and referrers.
+  var QUERY_ONLY = false;
+  function cleanParamsQueryOnly(p) {
+    if (p.has("dl")) p.set("dl", cleanUrl(p.get("dl"), true));
+    if (p.has("dr") && p.get("dr")) p.set("dr", cleanUrl(p.get("dr"), false));
+    return true;
   }
   function installGuard() {
     var nativeFetch = window.fetch;
@@ -232,6 +240,11 @@
       };
     });
     window.addEventListener("popstate", fire);
+  }
+
+  if (!OWNS_TAG && (SITE === "cbi" || SITE === "accel_digitaldisplays")) {
+    QUERY_ONLY = true;
+    installGuard();
   }
 
   // ---- Engagement events ----
