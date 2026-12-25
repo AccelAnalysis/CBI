@@ -188,6 +188,38 @@
   }
   pageView();
 
+  // Sites with their own tag that do not report route changes themselves (DigitalDisplays) opt in with data-spa="routes".
+  var SPA_ROUTES_ONLY = !!(script && script.getAttribute("data-spa") === "routes");
+  if (SPA_ROUTES_ONLY && !OWNS_TAG) {
+    lastPath = location.pathname + location.search;
+    var routeView = function () {
+      setTimeout(function () {
+        try {
+          var key = location.pathname + location.search;
+          if (key === lastPath) return;
+          lastPath = key;
+          if (excluded(location.pathname) || typeof window.gtag !== "function") return;
+          window.gtag("event", "page_view", {
+            page_location: safeLocation(),
+            page_path: safePath(),
+            page_title: document.title,
+            site_name: SITE
+          });
+        } catch (e) {}
+      }, 120);
+    };
+    ["pushState", "replaceState"].forEach(function (name) {
+      var orig = history[name];
+      if (typeof orig !== "function") return;
+      history[name] = function () {
+        var ret = orig.apply(this, arguments);
+        routeView();
+        return ret;
+      };
+    });
+    window.addEventListener("popstate", routeView);
+  }
+
   if (OWNS_TAG && SPA) {
     var fire = function () { setTimeout(pageView, 80); };
     ["pushState", "replaceState"].forEach(function (name) {
