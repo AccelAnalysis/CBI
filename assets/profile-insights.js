@@ -123,7 +123,7 @@
     for (let i = 0; i < scoredList.length; i++) {
       scoredList[i].nationalRank = (i > 0 && scoredList[i].cbi === scoredList[i - 1].cbi) ? scoredList[i - 1].nationalRank : (i + 1);
     }
-    otherCache[key] = { market: wantMarket, scored: scoredList.length, byKey };
+    otherCache[key] = { market: wantMarket, scored: scoredList.length, total: list.length, byKey };
     return otherCache[key];
   }
 
@@ -183,7 +183,7 @@
     })).filter(p => isNum(p.value));
     const sorted = pil.slice().sort((a, b) => b.value - a.value);
     const lead = sorted[0], lag = sorted[sorted.length - 1];
-    let takeaway = `Ranks ${nt > 1 ? "tied at " : ""}#${m.nationalRank} of ${c.scored} ${plural} (#${m.regionalRank} of ${rs} in ${regionPhrase(m.region)})`;
+    let takeaway = `Ranks ${nt > 1 ? "tied at " : ""}#${m.nationalRank} of ${c.model.length} ${plural} (#${m.regionalRank} of ${rs} in ${regionPhrase(m.region)})`;
     if (lead && lag && lead.key !== lag.key) {
       takeaway += `, led by ${lead.label} (${fmt1(lead.value)}) with the most room to gain in ${lag.label} (${fmt1(lag.value)}).`;
     } else {
@@ -289,7 +289,7 @@
     const out = {
       title: c.market ? "Metro Perspective Comparison" : "Marketplace Market Comparison",
       subtitle: c.market ? "Overlapping U.S. metropolitan areas" : "Overlapping Accel Marketplace markets",
-      self: { name: m.name, rank: m.nationalRank, scored: c.scored, cbi: m.cbi, kind: c.market ? "Market" : "Metro" },
+      self: { name: m.name, rank: m.nationalRank, scored: c.model.length, cbi: m.cbi, kind: c.market ? "Market" : "Metro" },
       links: [],
       note: ""
     };
@@ -297,7 +297,7 @@
       const oth = otherCohort(true);
       const links = (MARKET_DATA.metroToMarkets[m.cbsa] || []).map(([id]) => oth.byKey[id]).filter(Boolean);
       links.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
-      out.links = links.map(k => ({ name: k.name, rank: k.nationalRank, scored: oth.scored, cbi: k.cbi, targetMarket: true, key: k.key }));
+      out.links = links.map(k => ({ name: k.name, rank: k.nationalRank, scored: oth.total, cbi: k.cbi, targetMarket: true, key: k.key }));
       const states = m.meta.states || [];
       if (!links.length) out.note = "No overlapping Marketplace market is recorded for this metro.";
       else if (states.length > 1 && links.length > 1) out.note = `Spans ${states.length} states (${states.join(", ")}); Marketplace markets do not cross state lines.`;
@@ -307,7 +307,7 @@
     const oth = otherCohort(false);
     const metros = (m.meta.metros || []).map(cb => oth.byKey[cb]).filter(Boolean);
     metros.sort((a, b) => (a.nationalRank === null) - (b.nationalRank === null) || a.nationalRank - b.nationalRank);
-    out.links = metros.map(mm => ({ name: mm.name, rank: mm.nationalRank, scored: oth.scored, cbi: mm.cbi, targetMarket: false, key: mm.key }));
+    out.links = metros.map(mm => ({ name: mm.name, rank: mm.nationalRank, scored: oth.total, cbi: mm.cbi, targetMarket: false, key: mm.key }));
     if (!metros.length) {
       const tw = { metro: "metropolitan", micropolitan: "micropolitan", "rural/noncore": "rural" }[m.meta.type] || "";
       out.note = m.region === "Territory"
