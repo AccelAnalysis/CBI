@@ -11,6 +11,7 @@
     return lo === hi ? s[lo] : s[lo] + (s[hi] - s[lo]) * (idx - lo);
   }
   // Pillar scores for one perspective, using the same scoring method as the published rankings.
+  function totalFor(kind) { return kind === "market" ? MARKET_DATA.markets.length : REAL_DATA.metros.length; }
   function pillarsFor(kind) {
     if (cache[kind]) return cache[kind];
     const areas = kind === "market" ? MARKET_DATA.markets.map(m => m.vals) : REAL_DATA.metros.map(m => m.vals);
@@ -81,18 +82,18 @@
     ];
     host.innerHTML = panels.map(p => `<figure class="ctx-panel">
         <figcaption class="ctx-panel-title">${p.yl} vs. ${p.xl}</figcaption>
-        ${scatter(rows, p.xk, p.yk, p.xl, p.yl, p.color, `${p.yl} against ${p.xl} for ${rows.length} scored ${plural}; correlation ${fmtR(p.r)}`)}
+        ${scatter(rows, p.xk, p.yk, p.xl, p.yl, p.color, `${p.yl} against ${p.xl} for ${totalFor(kind)} ${plural}; correlation ${fmtR(p.r)}`)}
         <p class="ctx-panel-r">Correlation <strong>${fmtR(p.r)}</strong></p>
       </figure>`).join("");
     const note = document.getElementById("pillarVizNote");
     if (note) {
       const mRows = pillarsFor("metro"), kRows = pillarsFor("market");
       const c = (rs, a, b) => fmtR(pearson(rs.map(r => r[a]), rs.map(r => r[b])));
-      note.textContent = `Each dot is one scored ${market ? "market" : "metro"} (${rows.length} scored ${plural}). Correlation (Pearson) across the ${mRows.length} scored metros: Agents and Outcomes ${c(mRows, "g", "o")}, Foundations and Agents ${c(mRows, "f", "g")}, Foundations and Outcomes ${c(mRows, "f", "o")}. Across the ${kRows.length} scored markets: ${c(kRows, "g", "o")}, ${c(kRows, "f", "g")} and ${c(kRows, "f", "o")}. Switch between metros and markets with "View by" above.`;
+      note.textContent = `Each dot is one scored ${market ? "market" : "metro"} (${totalFor(kind)} ${plural}). Correlation (Pearson) across the ${totalFor("metro")} metros: Agents and Outcomes ${c(mRows, "g", "o")}, Foundations and Agents ${c(mRows, "f", "g")}, Foundations and Outcomes ${c(mRows, "f", "o")}. Across the ${totalFor("market")} markets: ${c(kRows, "g", "o")}, ${c(kRows, "f", "g")} and ${c(kRows, "f", "o")}. Switch between metros and markets with "View by" above.`;
     }
     const lead = document.getElementById("pillarVizLead");
     if (lead) {
-      lead.textContent = `Across the ${rows.length} scored ${plural}, Economic Agents and Desired Outcomes tend to rise and fall together (correlation ${fmtR(ao)}). Economic Foundations is only weakly related to either (${fmtR(fa)} with Agents, ${fmtR(fo)} with Outcomes). Strong foundations help, but on their own they do not determine how competitive an area is; the capabilities of its people and firms, and the results they produce, move together and separate the leaders.`;
+      lead.textContent = `Across the ${totalFor(kind)} ${plural}, Economic Agents and Desired Outcomes tend to rise and fall together (correlation ${fmtR(ao)}). Economic Foundations is only weakly related to either (${fmtR(fa)} with Agents, ${fmtR(fo)} with Outcomes). Strong foundations help, but on their own they do not determine how competitive an area is; the capabilities of its people and firms, and the results they produce, move together and separate the leaders.`;
     }
     const tag = document.getElementById("pillarVizKind");
     if (tag) tag.textContent = market ? "720 Marketplace markets" : "387 metros";
