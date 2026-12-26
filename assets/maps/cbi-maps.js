@@ -856,7 +856,7 @@
   // ---------- interaction ----------
   function tipFor(id) {
     const r = S.rows.get(id);
-    const n = scoredCount(S.rows);
+    const n = S.rows.size;
     if (!r) return `<strong>${esc(id)}</strong>`;
     if (r.cbi === null) return `<strong>${esc(r.name)}</strong>Not scored`;
     const extra = S.measure !== "cbi" ? `<br>${esc(MEASURES.find(m => m.key === S.measure).full)}: ${fmt(r[S.measure])}` : "";
@@ -1041,7 +1041,7 @@
       }));
       return;
     }
-    const n = scoredCount(S.rows);
+    const n = S.rows.size;
     if (r.cbi === null) { card.innerHTML = bandNoteHtml() + `<h3>${esc(r.name)}</h3><p class="cbimap-card-empty">Not scored.</p>`; return; }
     const desk = bandNoteHtml() + tileHtml(r, n);
     card.innerHTML = desk;

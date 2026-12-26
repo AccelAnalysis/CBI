@@ -178,7 +178,7 @@
         type: "scatter",
         data: {
           datasets: [{
-            label: mode === "metros" ? "387 U.S. Metros" : "716 Scored U.S. Markets",
+            label: mode === "metros" ? "387 U.S. Metros" : "720 U.S. Markets",
             data: pts,
             backgroundColor: "rgba(1, 99, 253, 0.52)", borderColor: NAVY, borderWidth: 0.6, pointRadius: mode === "metros" ? 3.8 : 3.1, pointHoverRadius: 5.5
           }]

@@ -1969,11 +1969,11 @@
         const pop = meta.pop === null || meta.pop === undefined ? null : (meta.pop >= 1e6 ? (meta.pop / 1e6).toFixed(2) + ' million' : meta.pop.toLocaleString('en-US'));
         const popText = pop === null ? 'population not published' : `population ${pop} (${meta.popSource === 'ACS 2020-2024' ? 'ACS 2020–2024' : 'Census Vintage 2025'})`;
         const rankPart = m.cbi === null ? `Not scored: ${unscoredReason(m)}. `
-          : `Composite CBI ${m.cbi.toFixed(1)}, national rank #${m.nationalRank} of ${scoredModel().length} scored ${P_NOUN() === 'market' ? 'markets' : 'metros'}. `;
+          : `Composite CBI ${m.cbi.toFixed(1)}, national rank #${m.nationalRank} of ${MODEL.length} ${P_NOUN() === 'market' ? 'markets' : 'metros'}. `;
         meta.headline = (isMarketView() ? `Marketplace market ${meta.cbsa}` : `CBSA ${meta.cbsa}`) + ` • ${meta.counties} ${meta.counties === 1 ? 'county' : 'counties'} • ${popText}. ` +
           rankPart + `${m.indicatorsAvailable} of 36 indicators available.`;
-        meta.strength = best ? `${best.sc} (score ${best.score.toFixed(1)}, #${best.rank} of ${scoredModel().length})` : 'n/a';
-        meta.bottleneck = worst ? `${worst.sc} (score ${worst.score.toFixed(1)}, #${worst.rank} of ${scoredModel().length})` : 'n/a';
+        meta.strength = best ? `${best.sc} (score ${best.score.toFixed(1)}, #${best.rank} of ${MODEL.length})` : 'n/a';
+        meta.bottleneck = worst ? `${worst.sc} (score ${worst.score.toFixed(1)}, #${worst.rank} of ${MODEL.length})` : 'n/a';
       });
     }
 
@@ -2348,7 +2348,7 @@
         switcher.innerHTML = MODEL.map(x => `<option value="${x.name}">${x.nationalRank === null ? "Not scored (no data for a whole pillar)" : rankText(x.nationalRank)} ${x.name}</option>`).join("");
         switcher.value = m.name;
       }
-      if (document.getElementById("detailMetaLine")) document.getElementById("detailMetaLine").textContent = (m.nationalRank === null ? `Not scored: ${unscoredReason(m)} • ${m.region}` : `National rank #${m.nationalRank} of ${scoredModel().length} • ${m.region} rank ${m.regionalRank === null ? '—' : '#' + m.regionalRank}`) + ` • ${m.tier === 'Unknown' ? 'population not published' : m.tier + ' ' + P_NOUN()}`;
+      if (document.getElementById("detailMetaLine")) document.getElementById("detailMetaLine").textContent = (m.nationalRank === null ? `Not scored: ${unscoredReason(m)} • ${m.region}` : `National rank #${m.nationalRank} of ${MODEL.length} • ${m.region} rank ${m.regionalRank === null ? '—' : '#' + m.regionalRank}`) + ` • ${m.tier === 'Unknown' ? 'population not published' : m.tier + ' ' + P_NOUN()}`;
       if (document.getElementById("detailTitle")) document.getElementById("detailTitle").textContent = m.name;
       if (document.getElementById("detailHeadline")) document.getElementById("detailHeadline").textContent = m.meta.headline;
       const body = document.getElementById("detailBody");
