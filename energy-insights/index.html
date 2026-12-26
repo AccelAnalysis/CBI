@@ -698,26 +698,17 @@
       <button type="button" class="cbi-sub-close" id="cbiSubModalClose" aria-label="Close subscription form">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-      <h2 id="cbiSubModalTitle" class="cbi-sub-title">Subscribe for CBI 2027.2 &amp; Future Releases</h2>
-      <p class="cbi-sub-eyebrow">Regional CBI Updates</p>
-      <p id="cbiSubModalIntro" class="cbi-sub-intro">Receive a notification when the upcoming 2027.2 Regional Competitive Benchmark Index and new Accel Analysis research are published.</p>
+      <h2 id="cbiSubModalTitle" class="cbi-sub-title">Get notified when CBI 2027.2 is published</h2>
+      <p id="cbiSubModalIntro" class="cbi-sub-intro">Enter your email and we will send you the upcoming 2027.2 Regional Competitive Benchmark Index as soon as it is released.</p>
       <form id="cbiSubModalForm" novalidate>
         <div class="cbi-sub-field">
-          <label for="cbiSubModalName">Name <span class="req">*</span></label>
-          <input id="cbiSubModalName" name="name" type="text" autocomplete="name" required aria-required="true" aria-describedby="cbiSubModalNameErr" maxlength="200">
-          <p id="cbiSubModalNameErr" class="cbi-sub-error" role="alert" hidden></p>
-        </div>
-        <div class="cbi-sub-field">
-          <label for="cbiSubModalEmail">Email <span class="req">*</span></label>
+          <label for="cbiSubModalEmail">Email address</label>
           <input id="cbiSubModalEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-required="true" aria-describedby="cbiSubModalEmailErr" maxlength="254">
           <p id="cbiSubModalEmailErr" class="cbi-sub-error" role="alert" hidden></p>
         </div>
-        <div class="cbi-sub-field">
-          <label for="cbiSubModalOrg">Organization <span class="opt">(optional)</span></label>
-          <input id="cbiSubModalOrg" name="organization" type="text" autocomplete="organization" maxlength="200">
-        </div>
         <div class="pdf-gate-hp" aria-hidden="true"><label for="cbiSubModalHp">Leave this field empty</label><input id="cbiSubModalHp" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-        <button type="submit" id="cbiSubModalSubmit" class="cbi-sub-submit">Subscribe to CBI Updates</button>
+        <button type="submit" id="cbiSubModalSubmit" class="cbi-sub-submit">Notify me</button>
+        <p class="cbi-sub-privacy">One email when CBI 2027.2 is published. No spam, and you can unsubscribe anytime.</p>
         <p id="cbiSubModalStatus" class="cbi-sub-status" role="status" aria-live="polite" hidden></p>
       </form>
     </div>
@@ -726,14 +717,14 @@
   (function () {
     "use strict";
     const ENDPOINT = "https://script.google.com/macros/s/AKfycbx21fyExNfJw1kuFsSOS51uEQKH0SGd0ZCmO-jsZtQNDnVZO2LBYN16YxfuwQIGESqC/exec";
-    const EMAIL_RE = /^[^s@]+@[^s@]+.[^s@]{2,}$/;
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const overlay = document.getElementById("cbiSubModal");
     if (!overlay) return;
     const dialog = overlay.querySelector(".cbi-sub-dialog");
     const closeBtn = document.getElementById("cbiSubModalClose");
     const form = document.getElementById("cbiSubModalForm");
-    const nameEl = document.getElementById("cbiSubModalName"), emailEl = document.getElementById("cbiSubModalEmail"), orgEl = document.getElementById("cbiSubModalOrg"), hpEl = document.getElementById("cbiSubModalHp");
-    const nameErr = document.getElementById("cbiSubModalNameErr"), emailErr = document.getElementById("cbiSubModalEmailErr");
+    const emailEl = document.getElementById("cbiSubModalEmail"), hpEl = document.getElementById("cbiSubModalHp");
+    const emailErr = document.getElementById("cbiSubModalEmailErr");
     const btn = document.getElementById("cbiSubModalSubmit"), status = document.getElementById("cbiSubModalStatus");
     let opener = null, sending = false, prevOverflow = "";
     function focusables() {
@@ -743,10 +734,13 @@
       opener = from || document.activeElement;
       if (typeof closeSiteMenu === "function") { try { closeSiteMenu(false); } catch (e) {} }
       status.hidden = true; status.textContent = "";
+      btn.textContent = "Notify me";
       overlay.hidden = false;
       prevOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
-      setTimeout(() => nameEl.focus({ preventScroll: true }), 0);
+      // Focus the dialog, not the input, so phones do not pop the keyboard over the form.
+      dialog.setAttribute("tabindex", "-1");
+      setTimeout(() => { try { dialog.focus({ preventScroll: true }); } catch (e) { dialog.focus(); } }, 0);
       if (typeof window.cbiTrack === "function") window.cbiTrack("cbi_subscribe_open", { source: "header_popup" });
     }
     function close() {
@@ -772,17 +766,16 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (sending) return;
-      nameErr.hidden = true; emailErr.hidden = true;
-      nameEl.removeAttribute("aria-invalid"); emailEl.removeAttribute("aria-invalid");
-      const name = nameEl.value.trim(), email = emailEl.value.trim(), org = orgEl.value.trim();
+      emailErr.hidden = true;
+      emailEl.removeAttribute("aria-invalid");
+      const name = "", email = emailEl.value.trim(), org = "";
       let bad = null;
-      if (!name) { nameErr.textContent = "Enter your name."; nameErr.hidden = false; nameEl.setAttribute("aria-invalid", "true"); bad = nameEl; }
       if (!email) { emailErr.textContent = "Enter your email address."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
       else if (!EMAIL_RE.test(email)) { emailErr.textContent = "Enter a valid email address, like name@example.com."; emailErr.hidden = false; emailEl.setAttribute("aria-invalid", "true"); bad = bad || emailEl; }
       if (bad) { bad.focus(); return; }
       const done = () => {
         status.textContent = "You’re on the list for Regional CBI updates, including the upcoming 2027.2 report.";
-        status.hidden = false; form.reset(); btn.textContent = "Subscribed"; closeBtn.focus({ preventScroll: true });
+        status.hidden = false; form.reset(); btn.textContent = "Subscribed"; try { status.scrollIntoView({ block: "nearest" }); } catch (e) {} closeBtn.focus({ preventScroll: true });
       };
       if (hpEl && hpEl.value) { done(); return; }
       sending = true; btn.disabled = true; btn.textContent = "Submitting…";
